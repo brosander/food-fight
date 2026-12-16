@@ -36,7 +36,7 @@ jobs:
         run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libx11-dev libxi-dev mesa-vulkan-drivers xvfb xauth xdotool
+          sudo apt-get install --no-install-recommends -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libx11-dev libxi-dev mesa-vulkan-drivers xvfb xauth xdotool
       - name: Formatting, locked checks and strict lint
         run: |
           cargo fmt --all --check
@@ -98,7 +98,7 @@ jobs:
         run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component llvm-tools-preview
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libx11-dev libxi-dev mesa-vulkan-drivers xvfb xauth xdotool
+          sudo apt-get install --no-install-recommends -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libx11-dev libxi-dev mesa-vulkan-drivers xvfb xauth xdotool
       - name: Independently measure current target and prospective merge
         run: |
           set -euo pipefail
@@ -140,10 +140,18 @@ jobs:
         run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
       - name: Install Ubuntu 22.04 build and software display dependencies
         run: |
-          apt-get update
+          updated=0
+          for delay in 0 5 15 30 60; do
+            sleep "$delay"
+            if apt-get -o Acquire::Retries=2 -o APT::Update::Error-Mode=any update; then
+              updated=1
+              break
+            fi
+          done
+          test "$updated" = 1 || exit 1
           DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
             ca-certificates curl git build-essential binutils pkg-config python3 \
-            libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libx11-dev libxi-dev \
+            libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libx11-dev libxi-dev \
             mesa-vulkan-drivers xvfb xauth xdotool
           test "$(uname -m)" = x86_64
           test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.35"
