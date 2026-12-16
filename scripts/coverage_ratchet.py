@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -24,7 +25,22 @@ class Lines:
         return self.covered * base.executable < base.covered * self.executable
 
 
-def parse_report(text, root, tracked):
+DECLARATION_FILES = frozenset({
+    "src/states.rs", "src/player/components.rs", "src/npc/components.rs",
+})
+
+
+def declarations_without_code(tree, tracked):
+    for path in sorted(DECLARATION_FILES & tracked):
+        text = (tree / path).read_text(encoding="utf-8")
+        # Deliberately conservative: new macro calls, modules, functions, or impls
+        # must produce real line data rather than inherit declaration-only status.
+        source = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+        if not re.search(r"\b(fn|impl|macro|mod|extern|trait|unsafe)\b|!", source):
+            yield path
+
+
+def parse_report(text, root, tracked, declaration_only=()):
     root = root.resolve()
     reports = {}
     current = None
@@ -60,7 +76,7 @@ def parse_report(text, root, tracked):
                 raise CoverageError(f"{current}: duplicate source report")
             reports[current] = Lines(covered, executable, known_misses)
             current = None
-    missing = tracked - reports.keys()
+    missing = tracked - reports.keys() - set(declaration_only)
     if missing:
         raise CoverageError("missing tracked Rust source data: " + ", ".join(sorted(missing)))
     return reports
@@ -149,13 +165,22 @@ def main():
         if args.command == "parents":
             assert_merge_parents(args.tree, args.merge, args.base, args.head)
             return 0
-        base = parse_report(args.base_report.read_text(), args.base_tree, tracked_rust(args.base_tree))
-        candidate = parse_report(
-            args.candidate_report.read_text(), args.candidate_tree, tracked_rust(args.candidate_tree)
-        )
+        base_files = tracked_rust(args.base_tree)
+        candidate_files = tracked_rust(args.candidate_tree)
+        base = parse_report(args.base_report.read_text(), args.base_tree, base_files,
+                            declarations_without_code(args.base_tree, base_files))
+        candidate = parse_report(args.candidate_report.read_text(), args.candidate_tree, candidate_files,
+                                 declarations_without_code(args.candidate_tree, candidate_files))
         base_sha = git(args.base_tree, "rev-parse", "HEAD").strip()
         candidate_sha = git(args.candidate_tree, "rev-parse", "HEAD").strip()
-        failures, rows = compare(base, candidate, renamed_rust(args.candidate_tree, base_sha, candidate_sha))
+        renames = renamed_rust(args.candidate_tree, base_sha, candidate_sha)
+        declaration_only = candidate_files - candidate.keys()
+        lost = {p for p in declaration_only if renames.get(p, p) in base}
+        if lost:
+            raise CoverageError("previously measured file lost line data: " + ", ".join(sorted(lost)))
+        for path in sorted(declaration_only):
+            print(f"{path}: declarations/constants only; no executable line data")
+        failures, rows = compare(base, candidate, renames)
         print("Scope: default native executable; optional src/steam.rs is compile/lint checked separately.")
         print(f"Coverage (covered/executable lines): {base_sha} -> {candidate_sha}")
         print("\n".join(rows))

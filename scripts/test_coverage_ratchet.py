@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 import unittest
 
-from coverage_ratchet import CoverageError, Lines, assert_merge_parents, compare, parse_report, renamed_rust, tracked_rust
+from coverage_ratchet import CoverageError, Lines, assert_merge_parents, compare, declarations_without_code, parse_report, renamed_rust, tracked_rust
 
 
 def lines(covered, total):
@@ -60,6 +60,20 @@ class RatchetTest(unittest.TestCase):
         report = parse_report(text, Path("/tmp/coverage-example"), {"src/main.rs"})
         self.assertEqual(report["src/main.rs"], Lines(2, 4, (3,)))
         self.assertIn("1 uncovered in LLVM summary without LCOV locations", compare(report, report, {})[1][0])
+
+    def test_only_existing_declarations_can_lack_executable_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            root.joinpath("src").mkdir()
+            state = root / "src/states.rs"
+            state.write_text("// No runtime fn shown here.\n pub enum State { Menu }\n")
+            valid = set(declarations_without_code(root, {"src/states.rs", "src/other.rs"}))
+            self.assertEqual(valid, {"src/states.rs"})
+            self.assertEqual(parse_report("", root, valid, valid), {})
+            state.write_text("pub fn f() {}")
+            self.assertEqual(list(declarations_without_code(root, valid)), [])
+            with self.assertRaises(CoverageError):
+                parse_report("", root, valid, declarations_without_code(root, valid))
 
     def test_steam_is_the_only_out_of_scope_module(self):
         with tempfile.TemporaryDirectory() as folder:

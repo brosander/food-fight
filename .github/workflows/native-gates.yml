@@ -122,3 +122,66 @@ jobs:
           ref=$(python3 -c 'import os,urllib.parse; print(urllib.parse.quote(os.environ["BASE_REF"], safe="/"))')
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$ref" --jq .object.sha)" = "$BASE_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha)" = "$HEAD_SHA"
+
+  deck:
+    name: Deck playtest package
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    container:
+      image: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Require a same-repository pull request
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - name: Install Ubuntu 22.04 build and software display dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+            ca-certificates curl git build-essential binutils pkg-config python3 \
+            libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libx11-dev libxi-dev \
+            mesa-vulkan-drivers xvfb xauth xdotool
+          test "$(uname -m)" = x86_64
+          test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.35"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install checksum-pinned Rustup and the pinned toolchain
+        run: |
+          init="$RUNNER_TEMP/rustup-init"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --retry 3 \
+            'https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init' -o "$init"
+          echo "4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10  $init" | sha256sum --check
+          chmod 0755 "$init"
+          export CARGO_HOME="$RUNNER_TEMP/deck-cargo" RUSTUP_HOME="$RUNNER_TEMP/deck-rustup"
+          "$init" -y --no-modify-path --profile minimal --default-toolchain "$RUSTUP_TOOLCHAIN"
+          echo "CARGO_HOME=$CARGO_HOME" >> "$GITHUB_ENV"
+          echo "RUSTUP_HOME=$RUSTUP_HOME" >> "$GITHUB_ENV"
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+      - name: Build locked native release and check ABI before packaging
+        run: |
+          cargo build --locked --release --target x86_64-unknown-linux-gnu
+          python3 scripts/check-assets.py
+          bash scripts/package-steam-deck.sh target/x86_64-unknown-linux-gnu/release/food_fight \
+            "$RUNNER_TEMP/food-fight-deck-x86_64.tar.gz"
+      - name: Smoke-test the unpacked game through the portable launcher
+        run: |
+          stage=$(mktemp -d "$RUNNER_TEMP/deck-smoke.XXXXXX")
+          tar -xzf "$RUNNER_TEMP/food-fight-deck-x86_64.tar.gz" -C "$stage"
+          bundle="$stage/food-fight-deck"
+          test -x "$bundle/run-food-fight.sh" && test -x "$bundle/food_fight"
+          diff -r "$GITHUB_WORKSPACE/assets" "$bundle/assets"
+          cd "$RUNNER_TEMP"
+          bash "$GITHUB_WORKSPACE/scripts/native-smoke.sh" "$bundle/run-food-fight.sh" "$RUNNER_TEMP/deck-native.log"
+          cat "$bundle/BUILD.txt" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cafeteria-food-fight-steam-deck
+          path: ${{ runner.temp }}/food-fight-deck-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
