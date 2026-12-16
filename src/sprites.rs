@@ -85,6 +85,7 @@ pub struct PlayerSpriteId(#[allow(dead_code)] pub u8); // indexes into SpriteAss
 // --- Resource ---
 
 #[derive(Resource)]
+#[cfg_attr(test, derive(Default))]
 pub struct SpriteAssets {
     pub player_images: [Handle<Image>; 4],
     pub player_layout: Handle<TextureAtlasLayout>,

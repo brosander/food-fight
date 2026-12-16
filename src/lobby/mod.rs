@@ -260,6 +260,43 @@ mod tests {
     use crate::input::{ButtonState, RegisteredController};
 
     #[test]
+    fn match_spawns_each_controller_with_round_health_and_centered_feet() {
+        let mut app = App::new();
+        let controller_a = app.world_mut().spawn_empty().id();
+        let controller_b = app.world_mut().spawn_empty().id();
+        let controllers = [controller_a, controller_b];
+        app.insert_resource(Lobby {
+            slots: controllers
+                .into_iter()
+                .enumerate()
+                .map(|(slot, id)| PlayerSlot {
+                    player_id: slot as u8,
+                    controller_id: ControllerId::Bevy(id),
+                    color: PLAYER_COLORS[slot],
+                    display_name: format!("Player {}", slot + 1),
+                    ready: true,
+                })
+                .collect(),
+        })
+        .insert_resource(SpriteAssets::default())
+        .add_systems(Update, spawn_players_from_lobby);
+        app.update();
+
+        let world = app.world_mut();
+        let mut players = world.query::<(&Player, &Health, &Sprite, &Transform, &ControllerLink)>();
+        assert_eq!(players.iter(world).count(), controllers.len());
+        for (player, health, sprite, transform, controller) in players.iter(world) {
+            let slot = usize::from(player.id - 1);
+            assert_eq!(controller.0, ControllerId::Bevy(controllers[slot]));
+            assert_eq!(transform.translation.truncate(), SPAWN_POSITIONS[slot]);
+            assert_eq!(health.0.to_bits(), ROUND_HEALTH.to_bits());
+            assert_eq!(sprite.custom_size, Some(Vec2::splat(50.0)));
+            assert_eq!(sprite.anchor.as_vec().x.to_bits(), 0.0_f32.to_bits());
+            assert!(sprite.anchor.as_vec().y < 0.0);
+        }
+    }
+
+    #[test]
     fn five_controllers_are_capped_at_four_and_cannot_join_twice() {
         let mut app = App::new();
         app.init_resource::<Lobby>()
