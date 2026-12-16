@@ -31,6 +31,7 @@ impl Plugin for NpcPlugin {
                 chase::chase_system,
                 chase::catch_system,
                 chase::caught_penalty_system,
+                chase::expire_recovery,
             )
                 .run_if(in_state(GameState::Playing)),
         );
@@ -48,7 +49,7 @@ fn spawn_npcs(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
                 layout: sprite_assets.teacher_layout.clone(),
                 index: teacher_idle,
             }),
-            custom_size: Some(Vec2::new(28.0, 28.0)),
+            custom_size: Some(Vec2::splat(34.0)),
             ..default()
         },
         Transform::from_xyz(teacher_start.x, teacher_start.y, 1.5),
@@ -90,7 +91,7 @@ fn spawn_npcs(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
                 layout: sprite_assets.principal_layout.clone(),
                 index: principal_idle,
             }),
-            custom_size: Some(Vec2::new(32.0, 32.0)),
+            custom_size: Some(Vec2::splat(39.0)),
             ..default()
         },
         Transform::from_xyz(0.0, 0.0, 1.5),
@@ -132,7 +133,7 @@ fn spawn_npcs(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
                 layout: sprite_assets.lunch_lady_layout.clone(),
                 index: ll_idle,
             }),
-            custom_size: Some(Vec2::new(28.0, 28.0)),
+            custom_size: Some(Vec2::splat(34.0)),
             ..default()
         },
         Transform::from_xyz(0.0, 240.0, 1.5),

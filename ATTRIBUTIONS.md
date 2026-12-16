@@ -2,7 +2,7 @@
 
 ## Sprite Art
 
-All sprite art (players, NPCs, food, launchers, effects) was generated using Claude (Anthropic) and is original work owned by Bryan Rosander. Licensed under the same terms as the rest of the project (PolyForm Noncommercial 1.0.0).
+The painted cafeteria, player, NPC, throwable-food and effect assets were created for this game with OpenAI ImageGen, then arranged and color-tuned for the native Bevy renderer. The original launchers and melee-gear sprites were created before this update using Claude (Anthropic). These project assets are provided under the same terms as the rest of the project (PolyForm Noncommercial 1.0.0).
 
 ## Sound Effects
 

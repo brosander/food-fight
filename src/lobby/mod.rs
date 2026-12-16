@@ -225,7 +225,7 @@ fn spawn_players_from_lobby(
                     layout: sprite_assets.player_layout.clone(),
                     index: idle_start,
                 }),
-                custom_size: Some(Vec2::new(32.0, 32.0)),
+                custom_size: Some(Vec2::splat(38.0)),
                 ..default()
             },
             Transform::from_translation(SPAWN_POSITIONS[slot.player_id as usize].extend(1.0)),

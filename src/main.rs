@@ -35,9 +35,9 @@ fn main() {
                     }),
                     ..default()
                 })
-                .set(ImagePlugin::default_nearest()),
+                .set(ImagePlugin::default_linear()),
         )
-        .insert_resource(ClearColor(Color::srgb(0.15, 0.15, 0.2)))
+        .insert_resource(ClearColor(Color::srgb(0.063, 0.10, 0.12)))
         .init_state::<GameState>()
         // Sprite assets (must be before gameplay plugins)
         .add_plugins(sprites::SpritePlugin)

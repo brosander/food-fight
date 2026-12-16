@@ -5,9 +5,21 @@ import struct
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
+ATLAS_DIMENSIONS = {
+    **{f"sprites/players/player_{color}.png": (512, 256)
+       for color in ("blue", "red", "green", "yellow")},
+    "sprites/npcs/teacher.png": (448, 256),
+    "sprites/npcs/principal.png": (448, 256),
+    "sprites/npcs/lunch_lady.png": (384, 192),
+    "sprites/food/food_items.png": (384, 384),
+    "sprites/effects/effects.png": (384, 192),
+    "sprites/map/cafeteria_bg.png": (1440, 960),
+}
 paths = set()
 for source in (ROOT / "src").rglob("*.rs"):
     paths.update(re.findall(r'\.load\("([^"]+\.(?:png|ogg))"\)', source.read_text()))
+if not ATLAS_DIMENSIONS.keys() <= paths:
+    raise SystemExit("At least one painted asset is no longer loaded by the game")
 if not paths:
     raise SystemExit("No runtime asset paths were found")
 for path in sorted(paths):
@@ -35,6 +47,8 @@ for path in sorted(paths):
                 break
         if not size or not all(size) or not done or pos != len(data):
             raise SystemExit(f"{path}: incomplete PNG")
+        if path in ATLAS_DIMENSIONS and size != ATLAS_DIMENSIONS[path]:
+            raise SystemExit(f"{path}: sprite atlas dimensions {size} != {ATLAS_DIMENSIONS[path]}")
     elif not data.startswith(b"OggS") or len(data) < 27:
         raise SystemExit(f"{path}: invalid Ogg header")
     print(f"Verified: {path}")

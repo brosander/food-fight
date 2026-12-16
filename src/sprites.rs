@@ -119,35 +119,35 @@ fn load_sprite_assets(
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
     let player_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(32, 32),
+        UVec2::splat(64),
         8,
         4,
         None,
         None,
     ));
     let teacher_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(32, 32),
+        UVec2::splat(64),
         7,
         4,
         None,
         None,
     ));
     let principal_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(32, 32),
+        UVec2::splat(64),
         7,
         4,
         None,
         None,
     ));
     let lunch_lady_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(32, 32),
+        UVec2::splat(64),
         6,
         3,
         None,
         None,
     ));
     let food_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(16, 16),
+        UVec2::splat(48),
         8,
         8,
         None,
@@ -161,7 +161,7 @@ fn load_sprite_assets(
         None,
     ));
     let effects_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(32, 32),
+        UVec2::splat(64),
         6,
         3,
         None,
@@ -530,6 +530,10 @@ pub const fn melee_weapon_type_row(
 
 // --- Type-to-Row Mappings ---
 
+pub fn food_draw_size(size: Vec2) -> Vec2 {
+    size * (15.0 / size.max_element()).max(1.0)
+}
+
 pub const fn food_type_row(food_type: &FoodType) -> usize {
     match food_type {
         FoodType::Pizza => 0,
@@ -796,6 +800,13 @@ fn lunch_lady_animation_for(state: &NpcState, facing: Vec2) -> (&'static str, Fr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn small_food_remains_readable_without_changing_its_aspect_ratio() {
+        assert_eq!(food_draw_size(Vec2::splat(6.0)), Vec2::splat(15.0));
+        assert_eq!(food_draw_size(Vec2::new(10.0, 5.0)), Vec2::new(15.0, 7.5));
+        assert_eq!(food_draw_size(Vec2::new(12.0, 16.0)), Vec2::new(12.0, 16.0));
+    }
 
     #[test]
     fn patrolling_and_chasing_use_the_directional_atlas_rows() {

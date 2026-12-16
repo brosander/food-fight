@@ -3,8 +3,8 @@ use rand::Rng;
 
 use super::components::*;
 use crate::sprites::{
-    food_atlas_index, food_type_row, melee_atlas_index, melee_weapon_type_row, AnimationState,
-    FrameRange, SpriteAssets,
+    food_atlas_index, food_draw_size, food_type_row, melee_atlas_index, melee_weapon_type_row,
+    AnimationState, FrameRange, SpriteAssets,
 };
 use crate::states::Gameplay;
 
@@ -54,7 +54,7 @@ pub fn setup_food_spawns(mut commands: Commands, sprite_assets: Res<SpriteAssets
                     layout: sprite_assets.food_layout.clone(),
                     index: ground_index,
                 }),
-                custom_size: Some(stats.size),
+                custom_size: Some(food_draw_size(stats.size)),
                 ..default()
             },
             Transform::from_xyz(x, y, 0.5),
@@ -117,7 +117,7 @@ pub fn food_respawn_system(
                         layout: sprite_assets.food_layout.clone(),
                         index: ground_index,
                     }),
-                    custom_size: Some(stats.size),
+                    custom_size: Some(food_draw_size(stats.size)),
                     ..default()
                 },
                 Transform::from_xyz(transform.translation.x, transform.translation.y, 0.5),
