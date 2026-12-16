@@ -5,10 +5,8 @@ use crate::audio::SoundEvent;
 use crate::input::ControllerInput;
 use crate::npc::components::{Enraged, NpcAuthority, NpcState};
 use crate::player::components::{Eliminated, Health, Player};
-use crate::score::{CumulativeScores, RoundScores};
-use crate::sprites::{
-    AnimationState, FrameRange, SpriteAssets, effects_atlas_index,
-};
+
+use crate::sprites::{effects_atlas_index, AnimationState, FrameRange};
 use crate::states::Gameplay;
 
 const PICKUP_RANGE: f32 = 70.0;
@@ -49,7 +47,9 @@ pub fn melee_pickup_system(
             }
         }
 
-        let Some((pickup_entity, _, weapon_type)) = nearest else { continue };
+        let Some((pickup_entity, _, weapon_type)) = nearest else {
+            continue;
+        };
 
         // Destroy existing melee weapon
         if equipped.is_some() {
@@ -135,20 +135,33 @@ pub fn melee_block_system(
 /// Melee swing for Baguette holders: R1 just_pressed deals damage to nearby players in front arc.
 pub fn baguette_swing_system(
     mut commands: Commands,
-    mut sound: EventWriter<SoundEvent>,
     time: Res<Time>,
-    sprite_assets: Res<SpriteAssets>,
     mut attackers: Query<
-        (Entity, &Transform, &ControllerInput, &Player, &mut EquippedMeleeWeapon),
+        (
+            Entity,
+            &Transform,
+            &ControllerInput,
+            &Player,
+            &mut EquippedMeleeWeapon,
+        ),
         Without<Eliminated>,
     >,
-    mut targets: Query<
-        (Entity, &Transform, &Player, &mut Health, Option<&Eliminated>),
-    >,
+    mut targets: Query<(
+        Entity,
+        &Transform,
+        &Player,
+        &mut Health,
+        Option<&Eliminated>,
+    )>,
     mut npcs: Query<(Entity, &Transform, &NpcAuthority, &mut NpcState)>,
-    mut round: ResMut<RoundScores>,
-    mut scores: ResMut<CumulativeScores>,
+    feedback: crate::combat::HitFeedback,
 ) {
+    let crate::combat::HitFeedback {
+        mut sound,
+        mut round,
+        mut scores,
+        sprite_assets,
+    } = feedback;
     for (attacker_entity, attacker_tf, input, attacker_player, mut weapon) in &mut attackers {
         if weapon.weapon_type != MeleeWeaponType::Baguette {
             continue;
@@ -161,13 +174,19 @@ pub fn baguette_swing_system(
         }
 
         if weapon.uses_remaining == 0 {
-            commands.entity(attacker_entity).remove::<EquippedMeleeWeapon>();
+            commands
+                .entity(attacker_entity)
+                .remove::<EquippedMeleeWeapon>();
             continue;
         }
 
         let facing = {
             let s = input.move_stick;
-            if s != Vec2::ZERO { s.normalize() } else { Vec2::Y }
+            if s != Vec2::ZERO {
+                s.normalize()
+            } else {
+                Vec2::Y
+            }
         };
         let attacker_pos = attacker_tf.translation.truncate();
 
@@ -206,11 +225,7 @@ pub fn baguette_swing_system(
                     custom_size: Some(Vec2::new(24.0, 24.0)),
                     ..default()
                 },
-                Transform::from_xyz(
-                    target_tf.translation.x,
-                    target_tf.translation.y,
-                    3.0,
-                ),
+                Transform::from_xyz(target_tf.translation.x, target_tf.translation.y, 3.0),
                 AnimationState::new(
                     "hit_flash",
                     FrameRange {
@@ -253,7 +268,9 @@ pub fn baguette_swing_system(
                 continue;
             }
             commands.entity(npc_entity).insert(Enraged);
-            *npc_state = NpcState::Chasing { target: attacker_entity };
+            *npc_state = NpcState::Chasing {
+                target: attacker_entity,
+            };
             sound.send(SoundEvent::FoodHit);
         }
 
@@ -262,8 +279,9 @@ pub fn baguette_swing_system(
         weapon.swing_cooldown.reset();
         weapon.uses_remaining -= 1;
         if weapon.uses_remaining == 0 {
-            commands.entity(attacker_entity).remove::<EquippedMeleeWeapon>();
+            commands
+                .entity(attacker_entity)
+                .remove::<EquippedMeleeWeapon>();
         }
     }
 }
-

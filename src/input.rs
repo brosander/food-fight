@@ -58,9 +58,9 @@ pub enum ControllerId {
 impl PartialEq for ControllerId {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
-            (ControllerId::Bevy(a), ControllerId::Bevy(b)) => a == b,
+            (Self::Bevy(a), Self::Bevy(b)) => a == b,
             #[cfg(feature = "steam")]
-            (ControllerId::Steam(a), ControllerId::Steam(b)) => a == b,
+            (Self::Steam(a), Self::Steam(b)) => a == b,
             #[allow(unreachable_patterns)]
             _ => false,
         }
@@ -71,12 +71,12 @@ impl Eq for ControllerId {}
 impl std::hash::Hash for ControllerId {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         match self {
-            ControllerId::Bevy(e) => {
+            Self::Bevy(e) => {
                 0u8.hash(state);
                 e.hash(state);
             }
             #[cfg(feature = "steam")]
-            ControllerId::Steam(h) => {
+            Self::Steam(h) => {
                 1u8.hash(state);
                 h.hash(state);
             }
@@ -117,7 +117,7 @@ fn gilrs_populate_system(
         let input = build_input_from_gamepad(gamepad);
         registry.controllers.push(RegisteredController {
             id: ControllerId::Bevy(entity),
-            input: input.clone(),
+            input,
         });
     }
 

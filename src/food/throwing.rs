@@ -5,9 +5,7 @@ use super::launcher::{ChargingShot, EquippedLauncher, LauncherPickup, LauncherTy
 use crate::audio::SoundEvent;
 use crate::input::ControllerInput;
 use crate::player::components::Eliminated;
-use crate::sprites::{
-    AnimationState, FrameRange, SpriteAssets, food_atlas_index, food_type_row,
-};
+use crate::sprites::{food_atlas_index, food_type_row, AnimationState, FrameRange, SpriteAssets};
 use crate::states::Gameplay;
 
 const PICKUP_RANGE: f32 = 70.0;
@@ -47,19 +45,18 @@ pub fn pickup_system(
 
         for (food_entity, food_tf, food_item) in &food_items {
             let dist = player_pos.distance(food_tf.translation.truncate());
-            if dist < PICKUP_RANGE {
-                if nearest.is_none() || dist < nearest.as_ref().unwrap().0 {
-                    nearest = Some((dist, NearestItem::Food(food_entity, food_item.food_type)));
-                }
+            if dist < PICKUP_RANGE && (nearest.is_none() || dist < nearest.as_ref().unwrap().0) {
+                nearest = Some((dist, NearestItem::Food(food_entity, food_item.food_type)));
             }
         }
 
         for (launcher_entity, launcher_tf, pickup) in &launchers {
             let dist = player_pos.distance(launcher_tf.translation.truncate());
-            if dist < PICKUP_RANGE {
-                if nearest.is_none() || dist < nearest.as_ref().unwrap().0 {
-                    nearest = Some((dist, NearestItem::Launcher(launcher_entity, pickup.launcher_type)));
-                }
+            if dist < PICKUP_RANGE && (nearest.is_none() || dist < nearest.as_ref().unwrap().0) {
+                nearest = Some((
+                    dist,
+                    NearestItem::Launcher(launcher_entity, pickup.launcher_type),
+                ));
             }
         }
 
@@ -133,11 +130,7 @@ pub fn throw_system(
                 custom_size: Some(stats.size * 0.8),
                 ..default()
             },
-            Transform::from_xyz(
-                player_tf.translation.x,
-                player_tf.translation.y,
-                2.0,
-            ),
+            Transform::from_xyz(player_tf.translation.x, player_tf.translation.y, 2.0),
             InFlight {
                 thrown_by: player_entity,
                 direction: aim_direction,
@@ -182,8 +175,8 @@ pub fn throw_system(
         sound.send(SoundEvent::FoodThrow);
 
         // Clear inventory
-        commands.entity(player_entity).insert(Inventory {
-            held_food: None,
-        });
+        commands
+            .entity(player_entity)
+            .insert(Inventory { held_food: None });
     }
 }

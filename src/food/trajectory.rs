@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 
 use super::components::*;
-use crate::sprites::{SpriteAssets, effects_atlas_index, food_splat_index};
+use crate::sprites::{effects_atlas_index, food_splat_index, SpriteAssets};
 use crate::states::Gameplay;
 
 /// Play area bounds (must match movement.rs).
@@ -56,11 +56,11 @@ pub fn arc_trajectory_system(
         flight.distance_traveled += movement.length();
 
         // Simulated vertical arc (affects scale to fake height)
-        arc.vertical_velocity -= arc.gravity * dt;
-        arc.simulated_z += arc.vertical_velocity * dt;
+        arc.vertical_velocity = f32::mul_add(arc.gravity, -dt, arc.vertical_velocity);
+        arc.simulated_z = f32::mul_add(arc.vertical_velocity, dt, arc.simulated_z);
 
         // Scale sprite based on simulated height
-        let height_scale = 1.0 + (arc.simulated_z / 100.0).max(0.0) * 0.5;
+        let height_scale = f32::mul_add((arc.simulated_z / 100.0).max(0.0), 0.5, 1.0);
         transform.scale = Vec3::splat(height_scale);
 
         // "Landed" when simulated_z goes below 0
@@ -106,23 +106,26 @@ pub fn bounce_trajectory_system(
         flight.distance_traveled += movement.length();
 
         // Bounce off walls
-        let mut bounced = false;
-        if transform.translation.x.abs() > BOUNDS_X - 5.0 {
+        let bounced_x = transform.translation.x.abs() > BOUNDS_X - 5.0;
+        let bounced_y = transform.translation.y.abs() > BOUNDS_Y - 5.0;
+        if bounced_x {
             flight.direction.x = -flight.direction.x;
-            transform.translation.x =
-                transform.translation.x.clamp(-BOUNDS_X + 5.0, BOUNDS_X - 5.0);
-            bounced = true;
+            transform.translation.x = transform
+                .translation
+                .x
+                .clamp(-BOUNDS_X + 5.0, BOUNDS_X - 5.0);
         }
-        if transform.translation.y.abs() > BOUNDS_Y - 5.0 {
+        if bounced_y {
             flight.direction.y = -flight.direction.y;
-            transform.translation.y =
-                transform.translation.y.clamp(-BOUNDS_Y + 5.0, BOUNDS_Y - 5.0);
-            bounced = true;
+            transform.translation.y = transform
+                .translation
+                .y
+                .clamp(-BOUNDS_Y + 5.0, BOUNDS_Y - 5.0);
         }
 
         let food_type = food_item.map(|fi| &fi.food_type);
 
-        if bounced {
+        if bounced_x || bounced_y {
             if bounce.bounces_remaining == 0 {
                 spawn_splat(
                     &mut commands,

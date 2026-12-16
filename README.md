@@ -133,3 +133,11 @@ The core game loop is complete and playable.
 - [x] Melee weapon animations: ground sparkle, equipped overlay on player, baguette 3-frame swing, lunch tray parry flash + block pulse
 - [x] Audio
 - [ ] Additional maps
+
+## Native review gates
+
+On PRs to `main`, **Native Rust quality** and **Per-file native line coverage** are required before merge. The quality workflow also runs on `main`. It uses pinned Rust 1.100.1, formatting, locked checks for default and optional Steam Input builds, strict Clippy all/nursery, Rust tests, asset integrity, and checksum-pinned cargo-deny. The release smoke opens the real game executable in an isolated Linux X11 display using Mesa software Vulkan. It verifies native launch, not physical Steam Deck, controller hardware, Steam login, or Gamescope.
+
+The coverage workflow independently builds the current target and the prospective merge with matching tools, measures all tracked Rust files in the default native build, runs Rust tests, and compares each file by its exact covered/executable line ratio. Missing in-scope source data blocks the gate; renamed files retain their previous baseline. The optional Steam-only module (`src/steam.rs`) is outside that executable and is compile/lint checked separately. Recheck both current commits and successful checks before any authorized merge.
+
+On Ubuntu the build requires `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libx11-dev libxi-dev`; the launch smoke additionally uses `mesa-vulkan-drivers xvfb xauth xdotool`. No WASM, artifact publishing, or deployment is part of this workflow.

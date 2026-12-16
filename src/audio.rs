@@ -37,13 +37,13 @@ pub struct SoundAssets {
 
 fn load_sound_assets(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands.insert_resource(SoundAssets {
-        food_pickup:     asset_server.load("sounds/food_pickup.ogg"),
+        food_pickup: asset_server.load("sounds/food_pickup.ogg"),
         launcher_pickup: asset_server.load("sounds/launcher_pickup.ogg"),
-        food_throw:      asset_server.load("sounds/food_throw.ogg"),
-        launcher_fire:   asset_server.load("sounds/launcher_fire.ogg"),
-        food_hit:        asset_server.load("sounds/food_hit.ogg"),
-        player_caught:   asset_server.load("sounds/player_caught.ogg"),
-        round_over:      asset_server.load("sounds/round_over.ogg"),
+        food_throw: asset_server.load("sounds/food_throw.ogg"),
+        launcher_fire: asset_server.load("sounds/launcher_fire.ogg"),
+        food_hit: asset_server.load("sounds/food_hit.ogg"),
+        player_caught: asset_server.load("sounds/player_caught.ogg"),
+        round_over: asset_server.load("sounds/round_over.ogg"),
     });
 }
 
@@ -54,17 +54,20 @@ fn play_sounds(
 ) {
     for event in events.read() {
         let source = match event {
-            SoundEvent::FoodPickup     => sounds.food_pickup.clone(),
+            SoundEvent::FoodPickup => sounds.food_pickup.clone(),
             SoundEvent::LauncherPickup => sounds.launcher_pickup.clone(),
-            SoundEvent::FoodThrow      => sounds.food_throw.clone(),
-            SoundEvent::LauncherFire   => sounds.launcher_fire.clone(),
-            SoundEvent::FoodHit        => sounds.food_hit.clone(),
-            SoundEvent::PlayerCaught   => sounds.player_caught.clone(),
+            SoundEvent::FoodThrow => sounds.food_throw.clone(),
+            SoundEvent::LauncherFire => sounds.launcher_fire.clone(),
+            SoundEvent::FoodHit => sounds.food_hit.clone(),
+            SoundEvent::PlayerCaught => sounds.player_caught.clone(),
         };
         commands.spawn((AudioPlayer(source), PlaybackSettings::DESPAWN));
     }
 }
 
 fn play_round_over(mut commands: Commands, sounds: Res<SoundAssets>) {
-    commands.spawn((AudioPlayer(sounds.round_over.clone()), PlaybackSettings::DESPAWN));
+    commands.spawn((
+        AudioPlayer(sounds.round_over.clone()),
+        PlaybackSettings::DESPAWN,
+    ));
 }

@@ -6,8 +6,8 @@ use crate::food::launcher::{ChargingShot, EquippedLauncher};
 use crate::input::ControllerInput;
 use crate::npc::components::{Enraged, NpcAuthority, NpcState};
 use crate::player::components::{Eliminated, Health, Player};
-use crate::score::{CumulativeScores, RoundScores};
-use crate::sprites::{AnimationState, FrameRange, SpriteAssets, effects_atlas_index};
+
+use crate::sprites::{effects_atlas_index, AnimationState, FrameRange, SpriteAssets};
 use crate::states::Gameplay;
 
 const PLAYER_HALF_SIZE: f32 = 16.0;
@@ -18,7 +18,6 @@ const PLAYER_HALF_SIZE: f32 = 16.0;
 /// Accumulates damage dealt and detention slips into `CumulativeScores` keyed by attacker.
 pub fn food_player_collision_system(
     mut commands: Commands,
-    mut sound: EventWriter<SoundEvent>,
     projectiles: Query<(Entity, &Transform, &InFlight)>,
     mut players: Query<
         (
@@ -34,15 +33,29 @@ pub fn food_player_collision_system(
         With<Player>,
     >,
     attackers: Query<&Player>,
-    mut round: ResMut<RoundScores>,
-    mut scores: ResMut<CumulativeScores>,
-    sprite_assets: Res<SpriteAssets>,
+    feedback: crate::combat::HitFeedback,
 ) {
+    let crate::combat::HitFeedback {
+        mut sound,
+        mut round,
+        mut scores,
+        sprite_assets,
+    } = feedback;
     for (proj_entity, proj_tf, flight) in &projectiles {
         let proj_pos = proj_tf.translation.truncate();
         let proj_half = Vec2::new(6.0, 6.0);
 
-        for (player_entity, player_tf, input, mut health, eliminated, melee, parry_window, blocking) in &mut players {
+        for (
+            player_entity,
+            player_tf,
+            input,
+            mut health,
+            eliminated,
+            melee,
+            parry_window,
+            blocking,
+        ) in &mut players
+        {
             if player_entity == flight.thrown_by {
                 continue;
             }
@@ -54,15 +67,27 @@ pub fn food_player_collision_system(
 
             let player_pos = player_tf.translation.truncate();
 
-            if !aabb_overlap(proj_pos, proj_half, player_pos, Vec2::splat(PLAYER_HALF_SIZE)) {
+            if !aabb_overlap(
+                proj_pos,
+                proj_half,
+                player_pos,
+                Vec2::splat(PLAYER_HALF_SIZE),
+            ) {
                 continue;
             }
 
             // Check lunch tray block/parry before applying damage
-            if matches!(melee.map(|m| m.weapon_type), Some(MeleeWeaponType::LunchTray)) {
+            if matches!(
+                melee.map(|m| m.weapon_type),
+                Some(MeleeWeaponType::LunchTray)
+            ) {
                 let facing = {
                     let s = input.move_stick;
-                    if s != Vec2::ZERO { s.normalize() } else { Vec2::Y }
+                    if s != Vec2::ZERO {
+                        s.normalize()
+                    } else {
+                        Vec2::Y
+                    }
                 };
                 // Food is "in front" if it's heading roughly toward the player's face
                 let food_incoming = flight.direction.dot(facing) < -0.4;
@@ -124,11 +149,7 @@ pub fn food_player_collision_system(
                     custom_size: Some(Vec2::new(24.0, 24.0)),
                     ..default()
                 },
-                Transform::from_xyz(
-                    player_tf.translation.x,
-                    player_tf.translation.y,
-                    3.0,
-                ),
+                Transform::from_xyz(player_tf.translation.x, player_tf.translation.y, 3.0),
                 AnimationState::new(
                     "hit_flash",
                     FrameRange {
@@ -196,7 +217,9 @@ pub fn food_npc_collision_system(
 
             // Mark enraged and redirect chase toward the thrower
             commands.entity(npc_entity).insert(Enraged);
-            *state = NpcState::Chasing { target: flight.thrown_by };
+            *state = NpcState::Chasing {
+                target: flight.thrown_by,
+            };
             sound.send(SoundEvent::FoodHit);
 
             // Spawn hit flash on the NPC
@@ -211,11 +234,7 @@ pub fn food_npc_collision_system(
                     custom_size: Some(Vec2::new(24.0, 24.0)),
                     ..default()
                 },
-                Transform::from_xyz(
-                    npc_tf.translation.x,
-                    npc_tf.translation.y,
-                    3.0,
-                ),
+                Transform::from_xyz(npc_tf.translation.x, npc_tf.translation.y, 3.0),
                 AnimationState::new(
                     "hit_flash",
                     FrameRange {

@@ -26,18 +26,11 @@ impl Plugin for UiPlugin {
             )
             .add_systems(
                 Update,
-                (
-                    hud::update_hud,
-                    scoreboard::win_check_system,
-                    pause_system,
-                )
+                (hud::update_hud, scoreboard::win_check_system, pause_system)
                     .run_if(in_state(GameState::Playing)),
             )
             // Pause
-            .add_systems(
-                Update,
-                unpause_system.run_if(in_state(GameState::Paused)),
-            )
+            .add_systems(Update, unpause_system.run_if(in_state(GameState::Paused)))
             .add_systems(OnEnter(GameState::Paused), setup_pause_menu)
             .add_systems(OnExit(GameState::Paused), cleanup_pause_menu)
             // Round over
@@ -47,7 +40,10 @@ impl Plugin for UiPlugin {
                 scoreboard::round_over_system.run_if(in_state(GameState::RoundOver)),
             )
             // Cleanup gameplay when returning to main menu
-            .add_systems(OnEnter(GameState::MainMenu), (cleanup_gameplay, cleanup_lobby, reset_scores));
+            .add_systems(
+                OnEnter(GameState::MainMenu),
+                (cleanup_gameplay, cleanup_lobby, reset_scores),
+            );
     }
 }
 

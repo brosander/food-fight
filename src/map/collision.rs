@@ -23,9 +23,11 @@ pub fn wall_collision_system(
             if overlap_x > 0.0 && overlap_y > 0.0 {
                 // Push out along the axis with the smallest overlap
                 if overlap_x < overlap_y {
-                    mover_tf.translation.x += overlap_x * diff.x.signum();
+                    mover_tf.translation.x =
+                        overlap_x.mul_add(diff.x.signum(), mover_tf.translation.x);
                 } else {
-                    mover_tf.translation.y += overlap_y * diff.y.signum();
+                    mover_tf.translation.y =
+                        overlap_y.mul_add(diff.y.signum(), mover_tf.translation.y);
                 }
             }
         }

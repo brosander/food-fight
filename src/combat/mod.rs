@@ -18,3 +18,11 @@ impl Plugin for CombatPlugin {
         );
     }
 }
+
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct HitFeedback<'w> {
+    pub(crate) sound: EventWriter<'w, crate::audio::SoundEvent>,
+    pub(crate) round: ResMut<'w, crate::score::RoundScores>,
+    pub(crate) scores: ResMut<'w, crate::score::CumulativeScores>,
+    pub(crate) sprite_assets: Res<'w, crate::sprites::SpriteAssets>,
+}

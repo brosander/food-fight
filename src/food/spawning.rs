@@ -3,8 +3,8 @@ use rand::Rng;
 
 use super::components::*;
 use crate::sprites::{
-    AnimationState, FrameRange, SpriteAssets, food_atlas_index, food_type_row,
-    melee_atlas_index, melee_weapon_type_row,
+    food_atlas_index, food_type_row, melee_atlas_index, melee_weapon_type_row, AnimationState,
+    FrameRange, SpriteAssets,
 };
 use crate::states::Gameplay;
 
@@ -120,11 +120,7 @@ pub fn food_respawn_system(
                     custom_size: Some(stats.size),
                     ..default()
                 },
-                Transform::from_xyz(
-                    transform.translation.x,
-                    transform.translation.y,
-                    0.5,
-                ),
+                Transform::from_xyz(transform.translation.x, transform.translation.y, 0.5),
                 Throwable,
                 FoodItem {
                     food_type,

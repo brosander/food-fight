@@ -10,13 +10,12 @@ const BOUNDS_Y: f32 = 320.0;
 const PLAYER_HALF_SIZE: f32 = 16.0;
 
 /// Applies velocity to transform each fixed tick, clamped to play area bounds.
-pub fn movement_system(
-    time: Res<Time>,
-    mut query: Query<(&Velocity, &mut Transform)>,
-) {
+pub fn movement_system(time: Res<Time>, mut query: Query<(&Velocity, &mut Transform)>) {
     for (velocity, mut transform) in &mut query {
-        transform.translation.x += velocity.0.x * time.delta_secs();
-        transform.translation.y += velocity.0.y * time.delta_secs();
+        transform.translation.x =
+            f32::mul_add(velocity.0.x, time.delta_secs(), transform.translation.x);
+        transform.translation.y =
+            f32::mul_add(velocity.0.y, time.delta_secs(), transform.translation.y);
 
         // Clamp to play area
         transform.translation.x = transform

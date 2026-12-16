@@ -4,8 +4,8 @@ use crate::input::ControllerRegistry;
 use crate::lobby::PLAYER_COLORS;
 use crate::player::components::{Eliminated, Player};
 use crate::score::CumulativeScores;
-use crate::states::{GameSessionActive, Gameplay};
 use crate::states::GameState;
+use crate::states::{GameSessionActive, Gameplay};
 
 use super::hud::HudRoot;
 
@@ -37,10 +37,10 @@ pub fn setup_round_over(
         .find(|(_, elim)| elim.is_none())
         .map(|(p, _)| p.id);
 
-    let round_title = match winner {
-        Some(id) => format!("Player {} wins this round!", id),
-        None => "Draw!".to_string(),
-    };
+    let round_title = winner.map_or_else(
+        || "Draw!".to_string(),
+        |id| format!("Player {id} wins this round!"),
+    );
 
     // Collect active players sorted by id
     let mut active: Vec<(u8, Color)> = players
@@ -67,14 +67,20 @@ pub fn setup_round_over(
             // Round result title
             root.spawn((
                 Text::new(round_title),
-                TextFont { font_size: 44.0, ..default() },
+                TextFont {
+                    font_size: 44.0,
+                    ..default()
+                },
                 TextColor(Color::srgb(1.0, 0.8, 0.2)),
             ));
 
             // Scoreboard header
             root.spawn((
                 Text::new("CUMULATIVE SCORES"),
-                TextFont { font_size: 18.0, ..default() },
+                TextFont {
+                    font_size: 18.0,
+                    ..default()
+                },
                 TextColor(Color::srgb(0.6, 0.6, 0.6)),
             ));
 
@@ -124,7 +130,10 @@ pub fn setup_round_over(
             // Controls hint
             root.spawn((
                 Text::new("START = Play Again         EAST (B) = Main Menu"),
-                TextFont { font_size: 18.0, ..default() },
+                TextFont {
+                    font_size: 18.0,
+                    ..default()
+                },
                 TextColor(Color::srgb(0.7, 0.7, 0.7)),
             ));
         });
@@ -141,7 +150,10 @@ fn score_cell(parent: &mut ChildBuilder, text: &str, width: f32, color: Color) {
         .with_children(|cell| {
             cell.spawn((
                 Text::new(text),
-                TextFont { font_size: 20.0, ..default() },
+                TextFont {
+                    font_size: 20.0,
+                    ..default()
+                },
                 TextColor(color),
             ));
         });

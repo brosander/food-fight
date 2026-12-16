@@ -10,7 +10,14 @@ use super::components::{Eliminated, Player, Velocity};
 /// Stunned and eliminated players can't move.
 /// Blocking players (LunchTray held) move at 25% speed.
 pub fn input_system(
-    mut query: Query<(&Player, &ControllerInput, &mut Velocity, Option<&Caught>, Option<&Eliminated>, Option<&Blocking>)>,
+    mut query: Query<(
+        &Player,
+        &ControllerInput,
+        &mut Velocity,
+        Option<&Caught>,
+        Option<&Eliminated>,
+        Option<&Blocking>,
+    )>,
 ) {
     for (player, input, mut velocity, caught, eliminated, blocking) in &mut query {
         if caught.is_some() || eliminated.is_some() {

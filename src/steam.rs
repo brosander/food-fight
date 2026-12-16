@@ -21,7 +21,9 @@ use steamworks::sys::{
 };
 use steamworks::Client;
 
-use crate::input::{ButtonState, ControllerId, ControllerInput, ControllerRegistry, RegisteredController};
+use crate::input::{
+    ButtonState, ControllerId, ControllerInput, ControllerRegistry, RegisteredController,
+};
 use crate::player::components::ControllerLink;
 use crate::states::GameState;
 
@@ -88,7 +90,10 @@ impl Plugin for SteamInputPlugin {
                 info!("Steam initialized (app_id={})", DEV_APP_ID);
             }
             Err(e) => {
-                warn!("Failed to initialize Steam ({:?}). Falling back to gilrs.", e);
+                warn!(
+                    "Failed to initialize Steam ({:?}). Falling back to gilrs.",
+                    e
+                );
             }
         }
     }
@@ -152,7 +157,9 @@ fn activate_gameplay_actions(
     steam: Option<Res<SteamAppClient>>,
     handles: Option<Res<SteamActionHandles>>,
 ) {
-    let (Some(steam), Some(handles)) = (steam, handles) else { return };
+    let (Some(steam), Some(handles)) = (steam, handles) else {
+        return;
+    };
     let input = steam.0.input();
     for controller in input.get_connected_controllers() {
         input.activate_action_set_handle(controller, handles.gameplay_set);
@@ -163,7 +170,9 @@ fn activate_menu_actions(
     steam: Option<Res<SteamAppClient>>,
     handles: Option<Res<SteamActionHandles>>,
 ) {
-    let (Some(steam), Some(handles)) = (steam, handles) else { return };
+    let (Some(steam), Some(handles)) = (steam, handles) else {
+        return;
+    };
     let input = steam.0.input();
     for controller in input.get_connected_controllers() {
         input.activate_action_set_handle(controller, handles.menu_set);
@@ -194,7 +203,7 @@ fn steam_input_populate(
         let (ci, cur_bools) = read_steam_controller(&input, &handles, handle, &prev.prev);
         registry.controllers.push(RegisteredController {
             id: ControllerId::Steam(handle),
-            input: ci.clone(),
+            input: ci,
         });
         prev.prev.insert(handle, cur_bools);
     }
@@ -204,7 +213,11 @@ fn steam_input_populate(
     // Push input into player entities
     for (link, mut controller_input) in &mut players {
         if let ControllerId::Steam(handle) = link.0 {
-            if let Some(rc) = registry.controllers.iter().find(|c| c.id == ControllerId::Steam(handle)) {
+            if let Some(rc) = registry
+                .controllers
+                .iter()
+                .find(|c| c.id == ControllerId::Steam(handle))
+            {
                 *controller_input = rc.input.clone();
             }
         }
@@ -227,8 +240,16 @@ fn read_steam_controller(
 
     let move_raw = Vec2::new(mv.x, mv.y);
     let aim_raw = Vec2::new(aim.x, aim.y);
-    let move_stick = if move_raw.length() < 0.15 { Vec2::ZERO } else { move_raw.normalize() };
-    let aim_stick = if aim_raw.length() < 0.15 { Vec2::ZERO } else { aim_raw.normalize() };
+    let move_stick = if move_raw.length() < 0.15 {
+        Vec2::ZERO
+    } else {
+        move_raw.normalize()
+    };
+    let aim_stick = if aim_raw.length() < 0.15 {
+        Vec2::ZERO
+    } else {
+        aim_raw.normalize()
+    };
 
     // Digital buttons — current frame state
     let d = |h| input.get_digital_action_data(controller, h).bState;
@@ -255,6 +276,8 @@ fn read_steam_controller(
         pickup_food: btn(IDX_PICKUP_FOOD),
         pickup_launcher: btn(IDX_PICKUP_LAUNCHER),
         fire: btn(IDX_FIRE),
+        // The optional Steam manifest does not define a melee action.
+        melee: ButtonState::default(),
         pause: btn(IDX_PAUSE),
         join: btn(IDX_JOIN),
         leave: btn(IDX_LEAVE),

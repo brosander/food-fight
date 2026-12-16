@@ -126,7 +126,13 @@ fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
 }
 
 pub fn update_hud(
-    players: Query<(&Player, &Health, &Inventory, Option<&EquippedLauncher>, Option<&Caught>)>,
+    players: Query<(
+        &Player,
+        &Health,
+        &Inventory,
+        Option<&EquippedLauncher>,
+        Option<&Caught>,
+    )>,
     mut health_fills: Query<(&HealthBarFill, &mut Node)>,
     mut status_texts: Query<(&PlayerStatusText, &mut Text), Without<PlayerScoreText>>,
     mut score_texts: Query<(&PlayerScoreText, &mut Text), Without<PlayerStatusText>>,
@@ -162,7 +168,10 @@ pub fn update_hud(
 
         let idx = (player.id - 1) as usize;
         let entry = &scores.entries[idx];
-        let score_str = format!("{} pts | {} slips", entry.damage_dealt as u32, entry.detention_slips);
+        let score_str = format!(
+            "{} pts | {} slips",
+            entry.damage_dealt as u32, entry.detention_slips
+        );
         for (text_marker, mut text) in &mut score_texts {
             if text_marker.player_id == player.id {
                 **text = score_str.clone();

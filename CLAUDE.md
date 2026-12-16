@@ -443,3 +443,7 @@ These tripped us up and will trip you up too:
 - `STEAMDECK.md` — Steam Deck deployment guide
 - `steamdeck.sh` — automated setup/build/run script for Steam Deck desktop mode
 - `steam_input_manifest.vdf` — IGA action set definitions for Steam Input
+
+## Review gates
+
+See `AGENTS.md` for the repository's current agent and merge rules. The native workflow checks locked dependencies, formatting, strict lint, Rust tests, assets, release launch, and per-file coverage against the exact PR target. Keep CI and native gameplay changes distinct when possible.
