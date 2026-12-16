@@ -152,7 +152,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
             ca-certificates curl git build-essential binutils pkg-config python3 \
             libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libx11-dev libxi-dev \
-            mesa-vulkan-drivers xvfb xauth xdotool
+            libxcursor1 libxrandr2 libxinerama1 libxfixes3 mesa-vulkan-drivers xvfb xauth xdotool
           test "$(uname -m)" = x86_64
           test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.35"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
