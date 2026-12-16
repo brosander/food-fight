@@ -161,7 +161,7 @@ pub fn setup_launcher_spawns(mut commands: Commands, sprite_assets: Res<SpriteAs
                 layout: sprite_assets.launcher_layout.clone(),
                 index: ground_index,
             }),
-            custom_size: Some(stats.size),
+            custom_size: Some(stats.size * 1.25),
             ..default()
         },
         Transform::from_xyz(0.0, 0.0, 0.6),
@@ -202,7 +202,7 @@ pub fn launcher_respawn_system(
                     layout: sprite_assets.launcher_layout.clone(),
                     index: ground_index,
                 }),
-                custom_size: Some(stats.size),
+                custom_size: Some(stats.size * 1.25),
                 ..default()
             },
             Transform::from_xyz(transform.translation.x, transform.translation.y, 0.6),
@@ -303,13 +303,13 @@ pub fn launcher_fire_system(
                     layout: sprite_assets.launcher_layout.clone(),
                     index: launcher_atlas_index(row, 2),
                 }),
-                custom_size: Some(stats.projectile_size),
+                custom_size: Some(stats.projectile_size * 1.25),
                 ..default()
             }
         } else {
             Sprite {
                 color: stats.color.with_alpha(0.8),
-                custom_size: Some(stats.projectile_size),
+                custom_size: Some(stats.projectile_size * 1.25),
                 ..default()
             }
         };
@@ -411,8 +411,8 @@ pub fn catapult_charge_system(
                     Sprite {
                         color: stats.color.with_alpha(0.9),
                         custom_size: Some(Vec2::new(
-                            f32::mul_add(charge_fraction, 8.0, 12.0),
-                            f32::mul_add(charge_fraction, 8.0, 12.0),
+                            f32::mul_add(charge_fraction, 10.0, 15.0),
+                            f32::mul_add(charge_fraction, 10.0, 15.0),
                         )),
                         ..default()
                     },

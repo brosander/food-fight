@@ -102,9 +102,11 @@ pub fn catch_system(
                 let notice = commands
                     .spawn((
                         Text2d::new("HOLD A · SHAKE IT OFF"),
-                        TextFont::from_font_size(15.0),
+                        TextFont::from_font_size(19.0),
                         TextColor(Color::srgb(1.0, 0.91, 0.47)),
-                        Transform::from_xyz(0.0, 29.0, 20.0),
+                        Transform::from_translation(
+                            notice_offset(player_tf.translation.truncate()).extend(20.0),
+                        ),
                         Gameplay,
                     ))
                     .id();
@@ -173,6 +175,12 @@ pub fn expire_recovery(
     }
 }
 
+fn notice_offset(player: Vec2) -> Vec2 {
+    let x = player.x.clamp(-350.0, 350.0) - player.x;
+    let y = if player.y > 246.0 { -42.0 } else { 42.0 };
+    Vec2::new(x, y)
+}
+
 fn advance_stun(timer: &mut Timer, delta: Duration, holding_south: bool) {
     if holding_south && timer.elapsed() >= Duration::from_millis(400) {
         timer.tick(delta.saturating_mul(3));
@@ -184,6 +192,13 @@ fn advance_stun(timer: &mut Timer, delta: Duration, holding_south: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recovery_notice_stays_clear_of_arena_edges() {
+        let corner = Vec2::new(450.0, 299.0);
+        assert_eq!(corner + notice_offset(corner), Vec2::new(350.0, 257.0));
+        assert_eq!(notice_offset(Vec2::ZERO), Vec2::Y * 42.0);
+    }
 
     #[test]
     fn one_catch_notice_is_removed_and_the_player_gets_time_to_escape() {

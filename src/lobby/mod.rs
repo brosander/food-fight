@@ -225,7 +225,8 @@ fn spawn_players_from_lobby(
                     layout: sprite_assets.player_layout.clone(),
                     index: idle_start,
                 }),
-                custom_size: Some(Vec2::splat(38.0)),
+                custom_size: Some(Vec2::splat(50.0)),
+                anchor: bevy::sprite::Anchor::Custom(Vec2::new(0.0, -0.12)),
                 ..default()
             },
             Transform::from_translation(SPAWN_POSITIONS[slot.player_id as usize].extend(1.0)),
@@ -233,7 +234,7 @@ fn spawn_players_from_lobby(
                 id: slot.player_id + 1,
                 speed: 200.0,
             },
-            Health(100.0),
+            Health(ROUND_HEALTH),
             Velocity(Vec2::ZERO),
             ControllerLink(slot.controller_id),
             ControllerInput::default(),

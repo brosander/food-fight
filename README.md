@@ -2,13 +2,14 @@
 
 A chaotic 2D top-down multiplayer food fight for 1–4 players. Students battle with hurled pizza, bouncing meatballs, and arcing jello in a school cafeteria — while avoiding the Teacher, Principal, and Lunch Lady who are very much not okay with any of this.
 
-Built with Rust and Bevy 0.15. Native on macOS and Steam Deck. The cafeteria, cast and throwable food use hand-painted-style raster artwork; the collision layout and all four controller slots are unchanged.
+Built with Rust and Bevy 0.15. Native on macOS and Steam Deck. The cafeteria, cast and throwable food use hand-painted-style raster artwork; players, food, launchers, effects, and HUD are larger for TV play. The arena footprint, collision hitboxes and all four controller slots are unchanged.
 
 ---
 
 ## Gameplay
 
 - **Up to 4 players** join with their gamepads and fight to knock each other out
+- **Faster rounds** — 80 starting HP instead of 100 (six pizza hits rather than seven), and picked-up food returns in 3.5 seconds instead of 5. Throw damage, movement, and rematch controls are unchanged.
 - **8 food types** — pizza, meatball, jello, grapes, milk carton, spaghetti, banana peel, mystery meat — each with different speed, damage, and trajectory
 - **6 launchers** scattered around the map for big plays: slingshot, catapult, soda cannon, and more
 - **3 projectile trajectories** — straight, arcing (with gravity), and bouncing (wall reflections)

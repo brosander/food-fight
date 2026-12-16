@@ -222,7 +222,7 @@ pub fn baguette_swing_system(
                         layout: sprite_assets.effects_layout.clone(),
                         index: effects_atlas_index(0, 0),
                     }),
-                    custom_size: Some(Vec2::new(24.0, 24.0)),
+                    custom_size: Some(Vec2::splat(34.0)),
                     ..default()
                 },
                 Transform::from_xyz(target_tf.translation.x, target_tf.translation.y, 3.0),

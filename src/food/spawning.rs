@@ -8,6 +8,7 @@ use crate::sprites::{
 };
 use crate::states::Gameplay;
 
+const FOOD_RESPAWN_SECS: f32 = 3.5;
 const MELEE_RESPAWN_SECS: f32 = 15.0;
 const MELEE_SPAWN_POSITIONS: &[(f32, f32)] = &[(-280.0, 50.0), (280.0, -50.0)];
 
@@ -36,7 +37,7 @@ pub fn setup_food_spawns(mut commands: Commands, sprite_assets: Res<SpriteAssets
             },
             Transform::from_xyz(x, y, 0.0),
             FoodSpawnPoint {
-                respawn_timer: Timer::from_seconds(5.0, TimerMode::Once),
+                respawn_timer: Timer::from_seconds(FOOD_RESPAWN_SECS, TimerMode::Once),
                 active: true,
             },
             Gameplay,
@@ -171,7 +172,7 @@ pub fn setup_melee_spawns(mut commands: Commands, sprite_assets: Res<SpriteAsset
                     layout: sprite_assets.melee_layout.clone(),
                     index: melee_atlas_index(row, 0),
                 }),
-                custom_size: Some(Vec2::splat(32.0)),
+                custom_size: Some(Vec2::splat(40.0)),
                 ..default()
             },
             Transform::from_xyz(x, y, 0.6),
@@ -234,7 +235,7 @@ pub fn melee_respawn_system(
                     layout: sprite_assets.melee_layout.clone(),
                     index: melee_atlas_index(row, 0),
                 }),
-                custom_size: Some(Vec2::splat(32.0)),
+                custom_size: Some(Vec2::splat(40.0)),
                 ..default()
             },
             Transform::from_xyz(transform.translation.x, transform.translation.y, 0.6),

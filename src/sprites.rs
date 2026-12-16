@@ -224,7 +224,7 @@ fn spawn_melee_visuals(
                     layout: sprite_assets.melee_layout.clone(),
                     index: equipped_idx,
                 }),
-                custom_size: Some(Vec2::splat(32.0)),
+                custom_size: Some(Vec2::splat(40.0)),
                 color: Color::srgba(1.0, 1.0, 1.0, 0.0), // hidden until first update
                 ..default()
             },
@@ -531,7 +531,7 @@ pub const fn melee_weapon_type_row(
 // --- Type-to-Row Mappings ---
 
 pub fn food_draw_size(size: Vec2) -> Vec2 {
-    size * (15.0 / size.max_element()).max(1.0)
+    size * (20.0 / size.max_element()).max(1.25)
 }
 
 pub const fn food_type_row(food_type: &FoodType) -> usize {
@@ -803,9 +803,9 @@ mod tests {
 
     #[test]
     fn small_food_remains_readable_without_changing_its_aspect_ratio() {
-        assert_eq!(food_draw_size(Vec2::splat(6.0)), Vec2::splat(15.0));
-        assert_eq!(food_draw_size(Vec2::new(10.0, 5.0)), Vec2::new(15.0, 7.5));
-        assert_eq!(food_draw_size(Vec2::new(12.0, 16.0)), Vec2::new(12.0, 16.0));
+        assert_eq!(food_draw_size(Vec2::splat(6.0)), Vec2::splat(20.0));
+        assert_eq!(food_draw_size(Vec2::new(10.0, 5.0)), Vec2::new(20.0, 10.0));
+        assert_eq!(food_draw_size(Vec2::new(12.0, 16.0)), Vec2::new(15.0, 20.0));
     }
 
     #[test]

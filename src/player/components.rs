@@ -14,8 +14,16 @@ pub struct Player {
     pub speed: f32,
 }
 
+pub const ROUND_HEALTH: f32 = 80.0;
+
 #[derive(Component)]
 pub struct Health(pub f32);
+
+impl Health {
+    pub fn fraction(&self) -> f32 {
+        (self.0 / ROUND_HEALTH).clamp(0.0, 1.0)
+    }
+}
 
 #[derive(Component)]
 pub struct Velocity(pub Vec2);
@@ -36,3 +44,19 @@ pub const DETENTION_CORNERS: [Vec2; 4] = [
     Vec2::new(-400.0, 260.0),
     Vec2::new(400.0, 260.0),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::food::components::FoodType;
+
+    #[test]
+    fn six_normal_pizza_hits_end_a_round_but_five_do_not() {
+        let pizza = FoodType::Pizza.stats().damage;
+        let after_five = Health(pizza.mul_add(-5.0, ROUND_HEALTH));
+        let after_six = Health(pizza.mul_add(-6.0, ROUND_HEALTH));
+        assert!((Health(ROUND_HEALTH).fraction() - 1.0).abs() < f32::EPSILON);
+        assert!(after_five.fraction() > 0.0);
+        assert!(after_six.fraction() < f32::EPSILON);
+    }
+}
