@@ -43,7 +43,7 @@ macro_rules! impl_scores {
                 }
             }
 
-            pub fn add_detention(&mut self, player_idx: usize) {
+            pub const fn add_detention(&mut self, player_idx: usize) {
                 if player_idx < 4 {
                     self.entries[player_idx].detention_slips += 1;
                 }
@@ -54,3 +54,26 @@ macro_rules! impl_scores {
 
 impl_scores!(RoundScores);
 impl_scores!(CumulativeScores);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clearing_round_scores_keeps_the_session_total() {
+        let mut round = RoundScores::default();
+        let mut session = CumulativeScores::default();
+        round.add_damage(2, 25.0);
+        round.add_detention(2);
+        session.add_damage(2, 25.0);
+        session.add_detention(2);
+        round.reset();
+        assert_eq!(round.entries[2].damage_dealt, 0.0);
+        assert_eq!(round.entries[2].detention_slips, 0);
+        assert_eq!(session.entries[2].damage_dealt, 25.0);
+        assert_eq!(session.entries[2].detention_slips, 1);
+        assert_eq!(session.entries[1].damage_dealt, 0.0);
+        session.reset();
+        assert_eq!(session.entries[2].damage_dealt, 0.0);
+    }
+}

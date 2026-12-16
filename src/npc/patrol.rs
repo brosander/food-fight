@@ -7,7 +7,13 @@ use super::components::*;
 pub fn patrol_system(
     time: Res<Time>,
     mut npcs: Query<
-        (&NpcAuthority, &mut NpcState, &PatrolPath, &mut Transform, &mut Facing),
+        (
+            &NpcAuthority,
+            &mut NpcState,
+            &PatrolPath,
+            &mut Transform,
+            &mut Facing,
+        ),
         Without<WanderZone>,
     >,
 ) {
@@ -45,7 +51,13 @@ pub fn patrol_system(
 pub fn returning_system(
     time: Res<Time>,
     mut npcs: Query<
-        (&NpcAuthority, &mut NpcState, &PatrolPath, &mut Transform, &mut Facing),
+        (
+            &NpcAuthority,
+            &mut NpcState,
+            &PatrolPath,
+            &mut Transform,
+            &mut Facing,
+        ),
         Without<WanderZone>,
     >,
 ) {

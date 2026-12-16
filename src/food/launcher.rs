@@ -4,10 +4,12 @@ use super::components::*;
 use crate::audio::SoundEvent;
 use crate::input::ControllerInput;
 use crate::player::components::Eliminated;
-use crate::sprites::{AnimationState, FrameRange, SpriteAssets, launcher_atlas_index, launcher_type_row};
+use crate::sprites::{
+    launcher_atlas_index, launcher_type_row, AnimationState, FrameRange, SpriteAssets,
+};
 use crate::states::Gameplay;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LauncherType {
     Slingshot,
     KetchupGun,
@@ -18,9 +20,9 @@ pub enum LauncherType {
 }
 
 impl LauncherType {
-    pub fn stats(&self) -> LauncherStats {
+    pub const fn stats(&self) -> LauncherStats {
         match self {
-            LauncherType::Slingshot => LauncherStats {
+            Self::Slingshot => LauncherStats {
                 cooldown_secs: 0.5,
                 speed_multiplier: 1.5,
                 range_multiplier: 1.5,
@@ -30,7 +32,7 @@ impl LauncherType {
                 size: Vec2::new(16.0, 16.0),
                 projectile_size: Vec2::new(6.0, 6.0),
             },
-            LauncherType::KetchupGun => LauncherStats {
+            Self::KetchupGun => LauncherStats {
                 cooldown_secs: 0.08,
                 speed_multiplier: 0.8,
                 range_multiplier: 0.5,
@@ -40,7 +42,7 @@ impl LauncherType {
                 size: Vec2::new(18.0, 12.0),
                 projectile_size: Vec2::new(6.0, 6.0),
             },
-            LauncherType::SporkLauncher => LauncherStats {
+            Self::SporkLauncher => LauncherStats {
                 cooldown_secs: 0.3,
                 speed_multiplier: 2.0,
                 range_multiplier: 2.0,
@@ -50,7 +52,7 @@ impl LauncherType {
                 size: Vec2::new(14.0, 14.0),
                 projectile_size: Vec2::new(6.0, 6.0),
             },
-            LauncherType::LunchTrayCatapult => LauncherStats {
+            Self::LunchTrayCatapult => LauncherStats {
                 cooldown_secs: 1.5,
                 speed_multiplier: 1.0,
                 range_multiplier: 1.5,
@@ -60,7 +62,7 @@ impl LauncherType {
                 size: Vec2::new(20.0, 16.0),
                 projectile_size: Vec2::new(6.0, 6.0),
             },
-            LauncherType::StrawBlowgun => LauncherStats {
+            Self::StrawBlowgun => LauncherStats {
                 cooldown_secs: 0.12,
                 speed_multiplier: 2.5,
                 range_multiplier: 1.2,
@@ -71,7 +73,7 @@ impl LauncherType {
                 projectile_size: Vec2::new(6.0, 6.0),
             },
             // Single-shot, slow, devastating. Fires a massive watermelon in an arc.
-            LauncherType::WatermelonCatapult => LauncherStats {
+            Self::WatermelonCatapult => LauncherStats {
                 cooldown_secs: 1.0,
                 speed_multiplier: 0.35,
                 range_multiplier: 1.2,
@@ -84,13 +86,13 @@ impl LauncherType {
         }
     }
 
-    pub const ALL: &[LauncherType] = &[
-        LauncherType::Slingshot,
-        LauncherType::KetchupGun,
-        LauncherType::SporkLauncher,
-        LauncherType::LunchTrayCatapult,
-        LauncherType::StrawBlowgun,
-        LauncherType::WatermelonCatapult,
+    pub const ALL: &[Self] = &[
+        Self::Slingshot,
+        Self::KetchupGun,
+        Self::SporkLauncher,
+        Self::LunchTrayCatapult,
+        Self::StrawBlowgun,
+        Self::WatermelonCatapult,
     ];
 }
 
@@ -244,13 +246,16 @@ pub fn launcher_fire_system(
     mut sound: EventWriter<SoundEvent>,
     time: Res<Time>,
     sprite_assets: Res<SpriteAssets>,
-    mut players: Query<(
-        Entity,
-        &Transform,
-        &ControllerInput,
-        &mut EquippedLauncher,
-        Option<&ChargingShot>,
-    ), Without<Eliminated>>,
+    mut players: Query<
+        (
+            Entity,
+            &Transform,
+            &ControllerInput,
+            &mut EquippedLauncher,
+            Option<&ChargingShot>,
+        ),
+        Without<Eliminated>,
+    >,
 ) {
     for (player_entity, player_tf, input, mut launcher, _charging) in &mut players {
         launcher.cooldown_timer.tick(time.delta());
@@ -352,13 +357,16 @@ pub fn catapult_charge_system(
     mut commands: Commands,
     mut sound: EventWriter<SoundEvent>,
     time: Res<Time>,
-    mut players: Query<(
-        Entity,
-        &Transform,
-        &ControllerInput,
-        &mut EquippedLauncher,
-        Option<&mut ChargingShot>,
-    ), Without<Eliminated>>,
+    mut players: Query<
+        (
+            Entity,
+            &Transform,
+            &ControllerInput,
+            &mut EquippedLauncher,
+            Option<&mut ChargingShot>,
+        ),
+        Without<Eliminated>,
+    >,
 ) {
     for (player_entity, player_tf, input, mut launcher, mut charging) in &mut players {
         if launcher.launcher_type != LauncherType::LunchTrayCatapult {
@@ -372,7 +380,8 @@ pub fn catapult_charge_system(
 
         if holding && launcher.cooldown_timer.finished() && launcher.uses_remaining > 0 {
             if let Some(ref mut charge) = charging {
-                charge.charge_time = (charge.charge_time + time.delta_secs()).min(charge.max_charge);
+                charge.charge_time =
+                    (charge.charge_time + time.delta_secs()).min(charge.max_charge);
             } else {
                 commands.entity(player_entity).insert(ChargingShot {
                     charge_time: 0.0,
@@ -382,11 +391,9 @@ pub fn catapult_charge_system(
         }
 
         if just_released {
-            let charge_fraction = if let Some(ref charge) = charging {
-                charge.charge_time / charge.max_charge
-            } else {
-                0.0
-            };
+            let charge_fraction = charging
+                .as_ref()
+                .map_or(0.0, |charge| charge.charge_time / charge.max_charge);
 
             commands.entity(player_entity).remove::<ChargingShot>();
 
@@ -394,24 +401,22 @@ pub fn catapult_charge_system(
                 let aim_direction = input.aim_direction();
 
                 let stats = launcher.launcher_type.stats();
-                let base_damage = 10.0 * stats.damage_multiplier * (0.5 + charge_fraction * 1.5);
-                let base_speed = (200.0 * stats.speed_multiplier * (0.5 + charge_fraction)).max(MIN_PROJECTILE_SPEED);
+                let base_damage =
+                    10.0 * stats.damage_multiplier * f32::mul_add(charge_fraction, 1.5, 0.5);
+                let base_speed = (200.0 * stats.speed_multiplier * (0.5 + charge_fraction))
+                    .max(MIN_PROJECTILE_SPEED);
                 let base_range = 400.0 * stats.range_multiplier * (0.5 + charge_fraction);
 
                 let mut proj = commands.spawn((
                     Sprite {
                         color: stats.color.with_alpha(0.9),
                         custom_size: Some(Vec2::new(
-                            12.0 + charge_fraction * 8.0,
-                            12.0 + charge_fraction * 8.0,
+                            f32::mul_add(charge_fraction, 8.0, 12.0),
+                            f32::mul_add(charge_fraction, 8.0, 12.0),
                         )),
                         ..default()
                     },
-                    Transform::from_xyz(
-                        player_tf.translation.x,
-                        player_tf.translation.y,
-                        2.0,
-                    ),
+                    Transform::from_xyz(player_tf.translation.x, player_tf.translation.y, 2.0),
                     InFlight {
                         thrown_by: player_entity,
                         direction: aim_direction,

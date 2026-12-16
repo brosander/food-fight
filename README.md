@@ -133,3 +133,19 @@ The core game loop is complete and playable.
 - [x] Melee weapon animations: ground sparkle, equipped overlay on player, baguette 3-frame swing, lunch tray parry flash + block pulse
 - [x] Audio
 - [ ] Additional maps
+
+## Native review gates
+
+On PRs to `main`, **Native Rust quality**, **Per-file native line coverage**, and **Deck playtest package** are required before merge. The quality workflow also runs on `main`. It uses pinned Rust 1.100.1, formatting, locked checks for default and optional Steam Input builds, strict Clippy all/nursery, Rust tests, asset integrity, and checksum-pinned cargo-deny. The release smoke opens the real game executable in an isolated Linux X11 display using Mesa software Vulkan. It verifies native launch, not physical Steam Deck, controller hardware, Steam login, or Gamescope.
+
+The coverage workflow independently builds the current target and the prospective merge with matching tools, measures all tracked Rust files in the default native build, runs Rust tests, and compares each file by its exact covered/executable line ratio. Missing in-scope executable source data blocks the gate; named declarations-only files with no LLVM line data are listed separately, and previously measured files cannot lose their line data. Renamed files retain their previous baseline. The optional Steam-only module (`src/steam.rs`) is outside that executable and is compile/lint checked separately. Recheck both current commits and successful checks before any authorized merge.
+
+On Ubuntu the build requires `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libx11-dev libxi-dev`; the launch smoke additionally uses `mesa-vulkan-drivers xvfb xauth xdotool`. There is no WASM, public release, or deployment in this workflow. The only downloadable output is the temporary PR playtest artifact.
+
+### Steam Deck playtest download
+
+Open the pull request’s **Deck playtest package** Actions job, then its run’s **Artifacts** section. Download **cafeteria-food-fight-steam-deck**, unpack the outer download, and extract the included `food-fight-deck-x86_64.tar.gz` under your Deck home directory. Keep the `assets` directory beside the executable. In Desktop Mode, open Konsole in the extracted `food-fight-deck` folder and run `./run-food-fight.sh`. To play in Gaming Mode, add that script as a Non-Steam Game in Desktop Steam, then switch to Gaming Mode. This launcher is relocatable and doesn’t need Distrobox, Rust, or the older hard-coded `steam-launch.sh` path.
+
+The download uses the default native controller backend. For a Steam shortcut, choose a **Gamepad** layout, not keyboard/mouse emulation. The optional developer Steam Input SDK build is not included. Start opens the lobby, A/South joins, and Start readies up.
+
+The Actions job builds inside a pinned Ubuntu 22.04 container for the same glibc 2.35 compatibility baseline as the existing Distrobox build instructions. It checks ELF x86-64 and symbol requirements and opens the unpacked build through its launcher before making the archive downloadable. That smoke is not a physical Deck playtest. Artifacts are temporary PR downloads, not releases. For graphics or gameplay changes, wait for Bryan to playtest that exact PR build and approve the merge even after CI passes.

@@ -12,7 +12,9 @@ use bevy::prelude::*;
 use crate::food::components::Inventory;
 use crate::input::{ControllerId, ControllerInput, ControllerRegistry};
 use crate::player::components::*;
-use crate::sprites::{AnimationState, FrameRange, PlayerSpriteId, SpriteAssets, player_atlas_index};
+use crate::sprites::{
+    player_atlas_index, AnimationState, FrameRange, PlayerSpriteId, SpriteAssets,
+};
 use crate::states::{GameSessionActive, GameState, Gameplay};
 
 pub struct LobbyPlugin;
@@ -68,10 +70,7 @@ pub struct PlayerSlot {
     pub display_name: String,
 }
 
-fn lobby_join_system(
-    mut lobby: ResMut<Lobby>,
-    registry: Res<ControllerRegistry>,
-) {
+fn lobby_join_system(mut lobby: ResMut<Lobby>, registry: Res<ControllerRegistry>) {
     for controller in &registry.controllers {
         if !controller.input.join.just_pressed {
             continue;
@@ -108,10 +107,7 @@ fn lobby_join_system(
     }
 }
 
-fn lobby_leave_system(
-    mut lobby: ResMut<Lobby>,
-    registry: Res<ControllerRegistry>,
-) {
+fn lobby_leave_system(mut lobby: ResMut<Lobby>, registry: Res<ControllerRegistry>) {
     let mut to_remove = Vec::new();
 
     for controller in &registry.controllers {
@@ -121,11 +117,7 @@ fn lobby_leave_system(
     }
 
     for id in to_remove {
-        if let Some(pos) = lobby
-            .slots
-            .iter()
-            .position(|s| s.controller_id == id)
-        {
+        if let Some(pos) = lobby.slots.iter().position(|s| s.controller_id == id) {
             let removed = lobby.slots.remove(pos);
             info!("Player {} left the lobby", removed.display_name);
 
@@ -152,10 +144,7 @@ fn lobby_ready_system(
                 .find(|s| s.controller_id == controller.id)
             {
                 slot.ready = !slot.ready;
-                info!(
-                    "{} ready: {}",
-                    slot.display_name, slot.ready
-                );
+                info!("{} ready: {}", slot.display_name, slot.ready);
             }
         }
     }
@@ -201,11 +190,18 @@ fn keyboard_quick_start_system(
             display_name: format!("Player {}", player_id + 1),
         });
 
-        info!("Quick start: Player {} joined with controller {:?}", player_id + 1, controller.id);
+        info!(
+            "Quick start: Player {} joined with controller {:?}",
+            player_id + 1,
+            controller.id
+        );
     }
 
     if !lobby.slots.is_empty() {
-        info!("Quick start: {} players, launching game!", lobby.slots.len());
+        info!(
+            "Quick start: {} players, launching game!",
+            lobby.slots.len()
+        );
         next_state.set(GameState::Playing);
     } else {
         info!("Quick start: no controllers connected — cannot start");
@@ -254,5 +250,43 @@ fn spawn_players_from_lobby(
             ),
             Gameplay,
         ));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::input::{ButtonState, RegisteredController};
+
+    #[test]
+    fn five_controllers_are_capped_at_four_and_cannot_join_twice() {
+        let mut app = App::new();
+        app.init_resource::<Lobby>()
+            .init_resource::<ControllerRegistry>()
+            .add_systems(Update, lobby_join_system);
+        for _ in 0..5 {
+            let entity = app.world_mut().spawn_empty().id();
+            app.world_mut()
+                .resource_mut::<ControllerRegistry>()
+                .controllers
+                .push(RegisteredController {
+                    id: ControllerId::Bevy(entity),
+                    input: ControllerInput {
+                        join: ButtonState {
+                            just_pressed: true,
+                            ..default()
+                        },
+                        ..default()
+                    },
+                });
+        }
+        app.update();
+        app.update();
+        let lobby = app.world().resource::<Lobby>();
+        assert_eq!(lobby.slots.len(), 4);
+        for (i, slot) in lobby.slots.iter().enumerate() {
+            assert_eq!(usize::from(slot.player_id), i);
+            assert!(!slot.ready);
+        }
     }
 }

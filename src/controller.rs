@@ -48,7 +48,7 @@ pub fn detect_controller_family(name: &str) -> ControllerFamily {
 }
 
 #[allow(dead_code)]
-pub fn south_button_label(family: ControllerFamily) -> &'static str {
+pub const fn south_button_label(family: ControllerFamily) -> &'static str {
     match family {
         ControllerFamily::Xbox => "A",
         ControllerFamily::PlayStation => "X",
@@ -58,7 +58,7 @@ pub fn south_button_label(family: ControllerFamily) -> &'static str {
 }
 
 #[allow(dead_code)]
-pub fn east_button_label(family: ControllerFamily) -> &'static str {
+pub const fn east_button_label(family: ControllerFamily) -> &'static str {
     match family {
         ControllerFamily::Xbox => "B",
         ControllerFamily::PlayStation => "O",
@@ -68,7 +68,7 @@ pub fn east_button_label(family: ControllerFamily) -> &'static str {
 }
 
 #[allow(dead_code)]
-pub fn west_button_label(family: ControllerFamily) -> &'static str {
+pub const fn west_button_label(family: ControllerFamily) -> &'static str {
     match family {
         ControllerFamily::Xbox => "X",
         ControllerFamily::PlayStation => "[]",
@@ -78,7 +78,7 @@ pub fn west_button_label(family: ControllerFamily) -> &'static str {
 }
 
 #[allow(dead_code)]
-pub fn start_button_label(family: ControllerFamily) -> &'static str {
+pub const fn start_button_label(family: ControllerFamily) -> &'static str {
     match family {
         ControllerFamily::Xbox => "Menu",
         ControllerFamily::PlayStation => "Options",
@@ -143,7 +143,7 @@ fn handle_disconnections(
     mut next_state: ResMut<NextState<GameState>>,
 ) {
     for event in connection_events.read() {
-        if let GamepadConnection::Disconnected = &event.connection {
+        if matches!(&event.connection, GamepadConnection::Disconnected) {
             info!("Controller disconnected: {:?}", event.gamepad);
 
             if *current_state.get() == GameState::Playing {

@@ -1,0 +1,195 @@
+name: Native Rust gates
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: food-fight-native-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  RUSTUP_TOOLCHAIN: "1.100.1"
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  quality:
+    name: Native Rust quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Require a same-repository pull request
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install pinned compiler and native prerequisites
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libx11-dev libxi-dev mesa-vulkan-drivers xvfb xauth xdotool
+      - name: Formatting, locked checks and strict lint
+        run: |
+          cargo fmt --all --check
+          cargo check --locked --all-targets
+          cargo check --locked --all-targets --features steam
+          cargo clippy --locked --all-targets --features steam -- -D warnings -D clippy::all -D clippy::nursery
+      - name: Rust tests, asset checks and ratchet rules
+        run: |
+          cargo test --locked --all-targets
+          python3 scripts/check-assets.py
+          python3 -m unittest discover -s scripts -p 'test_coverage_ratchet.py'
+      - name: Install checksum-verified cargo-deny
+        run: |
+          archive=cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/$archive" -o "$RUNNER_TEMP/$archive"
+          cd "$RUNNER_TEMP"
+          echo "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c  $archive" | sha256sum --check
+          tar -xzf "$archive"
+          echo "$RUNNER_TEMP/${archive%.tar.gz}" >> "$GITHUB_PATH"
+      - name: Locked dependency policy
+        run: cargo deny --locked check
+      - name: Native release build and window smoke
+        run: |
+          cargo build --locked --release
+          bash scripts/native-smoke.sh target/release/food_fight "$RUNNER_TEMP/native-smoke.log"
+  coverage:
+    name: Per-file native line coverage
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      MERGE_SHA: ${{ github.sha }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Require a same-repository pull request
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm exact proposal and fresh target/head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$MERGE_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$MERGE_SHA $BASE_SHA $HEAD_SHA"
+          ref=$(python3 -c 'import os,urllib.parse; print(urllib.parse.quote(os.environ["BASE_REF"], safe="/"))')
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$ref" --jq .object.sha)" = "$BASE_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha)" = "$HEAD_SHA"
+      - name: Install pinned compiler and native coverage tools
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component llvm-tools-preview
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libx11-dev libxi-dev mesa-vulkan-drivers xvfb xauth xdotool
+      - name: Independently measure current target and prospective merge
+        run: |
+          set -euo pipefail
+          python3 scripts/coverage_ratchet.py parents "$PWD" "$MERGE_SHA" "$BASE_SHA" "$HEAD_SHA"
+          python3 -m unittest discover -s scripts -p 'test_coverage_ratchet.py'
+          dir=$(mktemp -d "$RUNNER_TEMP/food-fight-gate.XXXXXX")
+          git worktree add --detach "$dir/base" "$BASE_SHA"
+          git worktree add --detach "$dir/candidate" "$MERGE_SHA"
+          smoke="$PWD/scripts/native-smoke.sh"
+          bash scripts/measure-coverage.sh "$dir/base" "$dir/base-report" "$smoke"
+          bash scripts/measure-coverage.sh "$dir/candidate" "$dir/candidate-report" "$smoke"
+          printf 'Target: %s\nPR head: %s\nProspective merge: %s\n\n' "$BASE_SHA" "$HEAD_SHA" "$MERGE_SHA" >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/coverage_ratchet.py compare \
+            "$dir/base" "$dir/base-report/coverage.lcov" \
+            "$dir/candidate" "$dir/candidate-report/coverage.lcov" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Reject a superseded target or head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref=$(python3 -c 'import os,urllib.parse; print(urllib.parse.quote(os.environ["BASE_REF"], safe="/"))')
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$ref" --jq .object.sha)" = "$BASE_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha)" = "$HEAD_SHA"
+
+  deck:
+    name: Deck playtest package
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    container:
+      image: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Require a same-repository pull request
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - name: Install Ubuntu 22.04 build and software display dependencies
+        run: |
+          updated=0
+          for delay in 0 5 15 30 60; do
+            sleep "$delay"
+            if apt-get -o Acquire::Retries=2 -o APT::Update::Error-Mode=any update; then
+              updated=1
+              break
+            fi
+          done
+          test "$updated" = 1 || exit 1
+          DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+            ca-certificates curl git build-essential binutils pkg-config python3 \
+            libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libx11-dev libxi-dev \
+            libxcursor1 libxrandr2 libxinerama1 libxfixes3 mesa-vulkan-drivers xvfb xauth xdotool
+          test "$(uname -m)" = x86_64
+          test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.35"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install checksum-pinned Rustup and the pinned toolchain
+        run: |
+          init="$RUNNER_TEMP/rustup-init"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --retry 3 \
+            'https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init' -o "$init"
+          echo "4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10  $init" | sha256sum --check
+          chmod 0755 "$init"
+          export CARGO_HOME="$RUNNER_TEMP/deck-cargo" RUSTUP_HOME="$RUNNER_TEMP/deck-rustup"
+          "$init" -y --no-modify-path --profile minimal --default-toolchain "$RUSTUP_TOOLCHAIN"
+          echo "CARGO_HOME=$CARGO_HOME" >> "$GITHUB_ENV"
+          echo "RUSTUP_HOME=$RUSTUP_HOME" >> "$GITHUB_ENV"
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+      - name: Build locked native release and check ABI before packaging
+        run: |
+          cargo build --locked --release --target x86_64-unknown-linux-gnu
+          python3 scripts/check-assets.py
+          bash scripts/package-steam-deck.sh target/x86_64-unknown-linux-gnu/release/food_fight \
+            "$RUNNER_TEMP/food-fight-deck-x86_64.tar.gz"
+      - name: Smoke-test the unpacked game through the portable launcher
+        run: |
+          stage=$(mktemp -d "$RUNNER_TEMP/deck-smoke.XXXXXX")
+          tar -xzf "$RUNNER_TEMP/food-fight-deck-x86_64.tar.gz" -C "$stage"
+          bundle="$stage/food-fight-deck"
+          test -x "$bundle/run-food-fight.sh" && test -x "$bundle/food_fight"
+          diff -r "$GITHUB_WORKSPACE/assets" "$bundle/assets"
+          cd "$RUNNER_TEMP"
+          bash "$GITHUB_WORKSPACE/scripts/native-smoke.sh" "$bundle/run-food-fight.sh" "$RUNNER_TEMP/deck-native.log"
+          cat "$bundle/BUILD.txt" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cafeteria-food-fight-steam-deck
+          path: ${{ runner.temp }}/food-fight-deck-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 7

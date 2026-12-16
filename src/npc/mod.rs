@@ -7,7 +7,7 @@ use std::f32::consts::PI;
 
 use bevy::prelude::*;
 
-use crate::sprites::{AnimationState, FrameRange, SpriteAssets, atlas_index};
+use crate::sprites::{atlas_index, AnimationState, FrameRange, SpriteAssets};
 use crate::states::{GameSessionActive, GameState, Gameplay};
 use components::*;
 
@@ -16,24 +16,24 @@ pub struct NpcPlugin;
 impl Plugin for NpcPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
-                OnEnter(GameState::Playing),
-                spawn_npcs.run_if(not(resource_exists::<GameSessionActive>)),
+            OnEnter(GameState::Playing),
+            spawn_npcs.run_if(not(resource_exists::<GameSessionActive>)),
+        )
+        .add_systems(
+            FixedUpdate,
+            (
+                detection::suspicion_system,
+                detection::launcher_alert_system,
+                detection::detection_system,
+                patrol::patrol_system,
+                patrol::returning_system,
+                patrol::wander_system,
+                chase::chase_system,
+                chase::catch_system,
+                chase::caught_penalty_system,
             )
-            .add_systems(
-                FixedUpdate,
-                (
-                    detection::suspicion_system,
-                    detection::launcher_alert_system,
-                    detection::detection_system,
-                    patrol::patrol_system,
-                    patrol::returning_system,
-                    patrol::wander_system,
-                    chase::chase_system,
-                    chase::catch_system,
-                    chase::caught_penalty_system,
-                )
-                    .run_if(in_state(GameState::Playing)),
-            );
+                .run_if(in_state(GameState::Playing)),
+        );
     }
 }
 
@@ -140,7 +140,7 @@ fn spawn_npcs(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
             role: NpcRole::LunchLady,
             detection_radius: 80.0,
             detection_angle: PI, // Full front hemisphere
-            move_speed: 70.0,   // Normally stationary (at her waypoint), but can chase
+            move_speed: 70.0,    // Normally stationary (at her waypoint), but can chase
             catch_radius: 40.0,
         },
         NpcState::Patrolling { waypoint_index: 0 },

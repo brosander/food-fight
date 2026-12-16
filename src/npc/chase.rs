@@ -11,7 +11,13 @@ const PLAYER_SPEED: f32 = 200.0;
 /// Chasing NPC moves toward target player.
 pub fn chase_system(
     time: Res<Time>,
-    mut npcs: Query<(&NpcAuthority, &NpcState, &mut Transform, &mut Facing, Option<&Enraged>)>,
+    mut npcs: Query<(
+        &NpcAuthority,
+        &NpcState,
+        &mut Transform,
+        &mut Facing,
+        Option<&Enraged>,
+    )>,
     players: Query<&Transform, (With<Player>, Without<NpcAuthority>, Without<Eliminated>)>,
 ) {
     for (npc, state, mut npc_tf, mut facing, enraged) in &mut npcs {

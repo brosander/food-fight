@@ -8,7 +8,10 @@ use crate::player::components::{Eliminated, Player};
 /// All authority NPCs immediately chase any player holding a launcher, bypassing cone/distance checks.
 pub fn launcher_alert_system(
     mut npcs: Query<(&NpcAuthority, &mut NpcState, &Transform)>,
-    players: Query<(Entity, &Transform), (With<Player>, With<EquippedLauncher>, Without<Eliminated>)>,
+    players: Query<
+        (Entity, &Transform),
+        (With<Player>, With<EquippedLauncher>, Without<Eliminated>),
+    >,
 ) {
     for (npc, mut state, npc_tf) in &mut npcs {
         // Lunch Lady is stationary — launcher alerts don't reach her
@@ -18,14 +21,22 @@ pub fn launcher_alert_system(
         let target = players
             .iter()
             .min_by(|(_, a), (_, b)| {
-                let da = a.translation.truncate().distance(npc_tf.translation.truncate());
-                let db = b.translation.truncate().distance(npc_tf.translation.truncate());
+                let da = a
+                    .translation
+                    .truncate()
+                    .distance(npc_tf.translation.truncate());
+                let db = b
+                    .translation
+                    .truncate()
+                    .distance(npc_tf.translation.truncate());
                 da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
             })
             .map(|(e, _)| e);
 
         if let Some(target_entity) = target {
-            *state = NpcState::Chasing { target: target_entity };
+            *state = NpcState::Chasing {
+                target: target_entity,
+            };
         }
     }
 }
@@ -54,7 +65,14 @@ pub fn suspicion_system(
 /// Detection cone check: sees if a Suspicious player is within NPC's FOV.
 pub fn detection_system(
     time: Res<Time>,
-    mut npcs: Query<(&NpcAuthority, &mut NpcState, &Transform, &Facing, &PatrolPath, Option<&Enraged>)>,
+    mut npcs: Query<(
+        &NpcAuthority,
+        &mut NpcState,
+        &Transform,
+        &Facing,
+        &PatrolPath,
+        Option<&Enraged>,
+    )>,
     players: Query<(Entity, &Transform), (With<Player>, With<Suspicious>, Without<Eliminated>)>,
 ) {
     for (npc, mut state, npc_tf, facing, path, enraged) in &mut npcs {

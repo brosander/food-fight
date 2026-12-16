@@ -18,21 +18,20 @@ pub struct SpritePlugin;
 
 impl Plugin for SpritePlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, load_sprite_assets)
-            .add_systems(
-                FixedUpdate,
-                (
-                    despawn_melee_visuals,
-                    spawn_melee_visuals,
-                    update_player_animation,
-                    update_npc_animation,
-                    update_melee_animation,
-                    sync_melee_visual_position,
-                    animate_sprites,
-                )
-                    .chain()
-                    .run_if(in_state(GameState::Playing)),
-            );
+        app.add_systems(Startup, load_sprite_assets).add_systems(
+            FixedUpdate,
+            (
+                despawn_melee_visuals,
+                spawn_melee_visuals,
+                update_player_animation,
+                update_npc_animation,
+                update_melee_animation,
+                sync_melee_visual_position,
+                animate_sprites,
+            )
+                .chain()
+                .run_if(in_state(GameState::Playing)),
+        );
     }
 }
 
@@ -272,21 +271,30 @@ fn despawn_melee_visuals(
 /// LunchTray parry/block: shifts forward in the facing direction and rotates to match.
 fn sync_melee_visual_position(
     players: Query<
-        (&Transform, &ControllerInput, Option<&EquippedMeleeWeapon>, Option<&ParryWindow>, Option<&Blocking>),
+        (
+            &Transform,
+            &ControllerInput,
+            Option<&EquippedMeleeWeapon>,
+            Option<&ParryWindow>,
+            Option<&Blocking>,
+        ),
         (With<Player>, Without<MeleeVisual>),
     >,
     mut visuals: Query<(&MeleeVisual, &AnimationState, &mut Transform)>,
 ) {
     for (visual, anim, mut tf) in &mut visuals {
-        let Ok((player_tf, input, weapon, parry, blocking)) = players.get(visual.player_entity) else {
+        let Ok((player_tf, input, weapon, parry, blocking)) = players.get(visual.player_entity)
+        else {
             continue;
         };
 
         let base = Vec3::new(player_tf.translation.x, player_tf.translation.y, 1.2);
 
         match weapon {
-            Some(w) if w.weapon_type == MeleeWeaponType::Baguette
-                && anim.current_anim == "swing" && !anim.finished =>
+            Some(w)
+                if w.weapon_type == MeleeWeaponType::Baguette
+                    && anim.current_anim == "swing"
+                    && !anim.finished =>
             {
                 let range_len = (anim.frame_range.end - anim.frame_range.start) as f32;
                 let t = if range_len > 0.0 {
@@ -299,9 +307,7 @@ fn sync_melee_visual_position(
                 // put while the tip sweeps right-to-left through the facing direction.
                 // Baguette sprite tip is at local +X, handle at -X.
                 let sweep = 65.0_f32.to_radians();
-                let swing_rot = w.swing_facing.to_angle()
-                    - sweep
-                    + t * 2.0 * sweep;
+                let swing_rot = f32::mul_add(t * 2.0, sweep, w.swing_facing.to_angle() - sweep);
 
                 // Handle anchored slightly ahead of the player
                 let handle = base.truncate() + w.swing_facing * 6.0;
@@ -312,13 +318,19 @@ fn sync_melee_visual_position(
                 tf.translation = Vec3::new(center.x, center.y, 1.2);
                 tf.rotation = Quat::from_rotation_z(swing_rot);
             }
-            Some(w) if w.weapon_type == MeleeWeaponType::LunchTray
-                && (parry.is_some() || blocking.is_some()) =>
+            Some(w)
+                if w.weapon_type == MeleeWeaponType::LunchTray
+                    && (parry.is_some() || blocking.is_some()) =>
             {
                 let s = input.move_stick;
-                let facing = if s != Vec2::ZERO { s.normalize() } else { Vec2::Y };
+                let facing = if s != Vec2::ZERO {
+                    s.normalize()
+                } else {
+                    Vec2::Y
+                };
                 tf.translation = base + Vec3::new(facing.x, facing.y, 0.0) * 20.0;
-                tf.rotation = Quat::from_rotation_z(facing.to_angle() + std::f32::consts::FRAC_PI_2);
+                tf.rotation =
+                    Quat::from_rotation_z(facing.to_angle() + std::f32::consts::FRAC_PI_2);
             }
             _ => {
                 tf.translation = base;
@@ -362,8 +374,8 @@ fn update_melee_animation(
                         "swing",
                         FrameRange {
                             start: melee_atlas_index(row, 3),
-                            end:   melee_atlas_index(row, 5),
-                            fps:   12.0,
+                            end: melee_atlas_index(row, 5),
+                            fps: 12.0,
                             looping: false,
                         },
                     );
@@ -377,8 +389,8 @@ fn update_melee_animation(
                         "equipped",
                         FrameRange {
                             start: melee_atlas_index(row, 2),
-                            end:   melee_atlas_index(row, 2),
-                            fps:   3.0,
+                            end: melee_atlas_index(row, 2),
+                            fps: 3.0,
                             looping: true,
                         },
                     );
@@ -391,8 +403,8 @@ fn update_melee_animation(
                         "parry",
                         FrameRange {
                             start: melee_atlas_index(row, 3),
-                            end:   melee_atlas_index(row, 3),
-                            fps:   15.0,
+                            end: melee_atlas_index(row, 3),
+                            fps: 15.0,
                             looping: true,
                         },
                     );
@@ -402,8 +414,8 @@ fn update_melee_animation(
                         "blocking",
                         FrameRange {
                             start: melee_atlas_index(row, 4),
-                            end:   melee_atlas_index(row, 5),
-                            fps:   4.0,
+                            end: melee_atlas_index(row, 5),
+                            fps: 4.0,
                             looping: true,
                         },
                     );
@@ -413,8 +425,8 @@ fn update_melee_animation(
                         "equipped",
                         FrameRange {
                             start: melee_atlas_index(row, 2),
-                            end:   melee_atlas_index(row, 2),
-                            fps:   3.0,
+                            end: melee_atlas_index(row, 2),
+                            fps: 3.0,
                             looping: true,
                         },
                     );
@@ -460,10 +472,7 @@ fn animate_sprites(time: Res<Time>, mut query: Query<(&mut AnimationState, &mut 
 }
 
 fn update_player_animation(
-    mut query: Query<
-        (&Velocity, &Inventory, Option<&Caught>, &mut AnimationState),
-        With<Player>,
-    >,
+    mut query: Query<(&Velocity, &Inventory, Option<&Caught>, &mut AnimationState), With<Player>>,
 ) {
     for (velocity, inventory, caught, mut anim) in &mut query {
         let is_stunned = caught.is_some();
@@ -473,9 +482,7 @@ fn update_player_animation(
     }
 }
 
-fn update_npc_animation(
-    mut npcs: Query<(&NpcAuthority, &NpcState, &Facing, &mut AnimationState)>,
-) {
+fn update_npc_animation(mut npcs: Query<(&NpcAuthority, &NpcState, &Facing, &mut AnimationState)>) {
     for (npc, state, facing, mut anim) in &mut npcs {
         let (name, range) = match npc.role {
             NpcRole::LunchLady => lunch_lady_animation_for(state, facing.0),
@@ -487,41 +494,43 @@ fn update_npc_animation(
 
 // --- Index Helpers ---
 
-pub fn atlas_index(row: usize, col: usize, columns: usize) -> usize {
+pub const fn atlas_index(row: usize, col: usize, columns: usize) -> usize {
     row * columns + col
 }
 
-pub fn player_atlas_index(row: usize, col: usize) -> usize {
+pub const fn player_atlas_index(row: usize, col: usize) -> usize {
     atlas_index(row, col, 8)
 }
 
-pub fn food_atlas_index(row: usize, col: usize) -> usize {
+pub const fn food_atlas_index(row: usize, col: usize) -> usize {
     atlas_index(row, col, 8)
 }
 
-pub fn launcher_atlas_index(row: usize, col: usize) -> usize {
+pub const fn launcher_atlas_index(row: usize, col: usize) -> usize {
     atlas_index(row, col, 5)
 }
 
-pub fn effects_atlas_index(row: usize, col: usize) -> usize {
+pub const fn effects_atlas_index(row: usize, col: usize) -> usize {
     atlas_index(row, col, 6)
 }
 
-pub fn melee_atlas_index(row: usize, col: usize) -> usize {
+pub const fn melee_atlas_index(row: usize, col: usize) -> usize {
     atlas_index(row, col, 6)
 }
 
-pub fn melee_weapon_type_row(weapon_type: &crate::food::components::MeleeWeaponType) -> usize {
+pub const fn melee_weapon_type_row(
+    weapon_type: &crate::food::components::MeleeWeaponType,
+) -> usize {
     use crate::food::components::MeleeWeaponType;
     match weapon_type {
         MeleeWeaponType::LunchTray => 0,
-        MeleeWeaponType::Baguette  => 1,
+        MeleeWeaponType::Baguette => 1,
     }
 }
 
 // --- Type-to-Row Mappings ---
 
-pub fn food_type_row(food_type: &FoodType) -> usize {
+pub const fn food_type_row(food_type: &FoodType) -> usize {
     match food_type {
         FoodType::Pizza => 0,
         FoodType::Meatball => 1,
@@ -534,7 +543,7 @@ pub fn food_type_row(food_type: &FoodType) -> usize {
     }
 }
 
-pub fn launcher_type_row(launcher_type: &crate::food::launcher::LauncherType) -> usize {
+pub const fn launcher_type_row(launcher_type: &crate::food::launcher::LauncherType) -> usize {
     use crate::food::launcher::LauncherType;
     match launcher_type {
         LauncherType::Slingshot => 0,
@@ -547,21 +556,25 @@ pub fn launcher_type_row(launcher_type: &crate::food::launcher::LauncherType) ->
 }
 
 /// Maps a food type to the correct splat sprite index in the effects atlas.
-pub fn food_splat_index(food_type: &FoodType) -> usize {
+pub const fn food_splat_index(food_type: &FoodType) -> usize {
     let col = match food_type {
         FoodType::Pizza | FoodType::Meatball | FoodType::Spaghetti => 0, // splat_red
-        FoodType::Jello => 1,       // splat_green
-        FoodType::Grape => 2,       // splat_purple
-        FoodType::MilkCarton => 3,  // splat_white
-        FoodType::BananaPeel => 4,  // splat_yellow
-        FoodType::MysteryMeat => 5, // splat_brown
+        FoodType::Jello => 1,                                            // splat_green
+        FoodType::Grape => 2,                                            // splat_purple
+        FoodType::MilkCarton => 3,                                       // splat_white
+        FoodType::BananaPeel => 4,                                       // splat_yellow
+        FoodType::MysteryMeat => 5,                                      // splat_brown
     };
     effects_atlas_index(1, col)
 }
 
 // --- Animation Selection ---
 
-fn player_animation_for(velocity: Vec2, has_food: bool, is_stunned: bool) -> (&'static str, FrameRange) {
+fn player_animation_for(
+    velocity: Vec2,
+    has_food: bool,
+    is_stunned: bool,
+) -> (&'static str, FrameRange) {
     if is_stunned {
         return (
             "stunned",
@@ -651,7 +664,11 @@ enum Dir {
 
 fn facing_to_direction(facing: Vec2) -> Dir {
     if facing.y.abs() > facing.x.abs() {
-        if facing.y > 0.0 { Dir::Up } else { Dir::Down }
+        if facing.y > 0.0 {
+            Dir::Up
+        } else {
+            Dir::Down
+        }
     } else if facing.x > 0.0 {
         Dir::Right
     } else {
@@ -772,6 +789,34 @@ fn lunch_lady_animation_for(state: &NpcState, facing: Vec2) -> (&'static str, Fr
                     },
                 ),
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn patrolling_and_chasing_use_the_directional_atlas_rows() {
+        let patrol = NpcState::Patrolling { waypoint_index: 0 };
+        let chase = NpcState::Chasing {
+            target: Entity::PLACEHOLDER,
+        };
+        for (facing, direction, first, last) in [
+            (Vec2::new(0.1, -1.0), "down", 0, 1),
+            (Vec2::new(-0.1, 1.0), "up", 2, 3),
+            (Vec2::new(-1.0, 0.1), "left", 4, 4),
+            (Vec2::new(1.0, -0.1), "right", 5, 5),
+        ] {
+            let (name, range) = npc_standard_animation_for(&patrol, facing, 8);
+            assert_eq!(name, format!("patrol_{direction}"));
+            assert_eq!((range.start, range.end), (first, last));
+            assert!(range.looping);
+            let (name, range) = npc_standard_animation_for(&chase, facing, 8);
+            assert_eq!(name, format!("chase_{direction}"));
+            assert_eq!((range.start, range.end), (16 + first, 16 + last));
+            assert!(range.looping);
         }
     }
 }

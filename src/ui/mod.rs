@@ -26,18 +26,11 @@ impl Plugin for UiPlugin {
             )
             .add_systems(
                 Update,
-                (
-                    hud::update_hud,
-                    scoreboard::win_check_system,
-                    pause_system,
-                )
+                (hud::update_hud, scoreboard::win_check_system, pause_system)
                     .run_if(in_state(GameState::Playing)),
             )
             // Pause
-            .add_systems(
-                Update,
-                unpause_system.run_if(in_state(GameState::Paused)),
-            )
+            .add_systems(Update, unpause_system.run_if(in_state(GameState::Paused)))
             .add_systems(OnEnter(GameState::Paused), setup_pause_menu)
             .add_systems(OnExit(GameState::Paused), cleanup_pause_menu)
             // Round over
@@ -47,7 +40,10 @@ impl Plugin for UiPlugin {
                 scoreboard::round_over_system.run_if(in_state(GameState::RoundOver)),
             )
             // Cleanup gameplay when returning to main menu
-            .add_systems(OnEnter(GameState::MainMenu), (cleanup_gameplay, cleanup_lobby, reset_scores));
+            .add_systems(
+                OnEnter(GameState::MainMenu),
+                (cleanup_gameplay, cleanup_lobby, reset_scores),
+            );
     }
 }
 
@@ -264,4 +260,34 @@ fn cleanup_lobby(mut lobby: ResMut<Lobby>) {
 /// Reset cumulative scores when returning to main menu (new session).
 fn reset_scores(mut scores: ResMut<CumulativeScores>) {
     scores.reset();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn returning_to_menu_removes_session_entities_and_ui_descendants() {
+        let mut app = App::new();
+        app.insert_resource(GameSessionActive)
+            .add_systems(Update, cleanup_gameplay);
+        let world = app.world_mut();
+        let player = world.spawn(Gameplay).id();
+        let hud = world.spawn(hud::HudRoot).id();
+        let scoreboard = world.spawn(scoreboard::RoundOverUi).id();
+        let hud_label = world.spawn_empty().id();
+        let score_label = world.spawn_empty().id();
+        world.entity_mut(hud).add_child(hud_label);
+        world.entity_mut(scoreboard).add_child(score_label);
+        let unrelated = world.spawn_empty().id();
+
+        app.update();
+
+        let world = app.world();
+        for entity in [player, hud, scoreboard, hud_label, score_label] {
+            assert!(world.get_entity(entity).is_err());
+        }
+        assert!(world.get_entity(unrelated).is_ok());
+        assert!(!world.contains_resource::<GameSessionActive>());
+    }
 }
