@@ -71,3 +71,53 @@ fn play_round_over(mut commands: Commands, sounds: Res<SoundAssets>) {
         PlaybackSettings::DESPAWN,
     ));
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cues_spawn_the_expected_one_shot_players() {
+        let mut app = App::new();
+        let sources: [Handle<AudioSource>; 7] =
+            std::array::from_fn(|i| Handle::weak_from_u128(i as u128 + 1));
+        app.add_event::<SoundEvent>()
+            .insert_resource(SoundAssets {
+                food_pickup: sources[0].clone(),
+                launcher_pickup: sources[1].clone(),
+                food_throw: sources[2].clone(),
+                launcher_fire: sources[3].clone(),
+                food_hit: sources[4].clone(),
+                player_caught: sources[5].clone(),
+                round_over: sources[6].clone(),
+            })
+            .add_systems(Update, play_sounds);
+        for (event, expected) in [
+            SoundEvent::FoodPickup,
+            SoundEvent::LauncherPickup,
+            SoundEvent::FoodThrow,
+            SoundEvent::LauncherFire,
+            SoundEvent::FoodHit,
+            SoundEvent::PlayerCaught,
+        ]
+        .into_iter()
+        .zip(&sources)
+        {
+            app.world_mut().send_event(event);
+            app.update();
+            assert_one_shot(&mut app, expected);
+        }
+        app.add_systems(Update, play_round_over);
+        app.update();
+        assert_one_shot(&mut app, &sources[6]);
+    }
+
+    fn assert_one_shot(app: &mut App, expected: &Handle<AudioSource>) {
+        let world = app.world_mut();
+        let mut query = world.query::<(Entity, &AudioPlayer, &PlaybackSettings)>();
+        let (entity, player, settings) = query.single(world);
+        assert_eq!(player.0.id(), expected.id());
+        assert!(matches!(settings.mode, bevy::audio::PlaybackMode::Despawn));
+        world.despawn(entity);
+    }
+}

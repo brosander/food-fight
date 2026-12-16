@@ -792,3 +792,31 @@ fn lunch_lady_animation_for(state: &NpcState, facing: Vec2) -> (&'static str, Fr
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn patrolling_and_chasing_use_the_directional_atlas_rows() {
+        let patrol = NpcState::Patrolling { waypoint_index: 0 };
+        let chase = NpcState::Chasing {
+            target: Entity::PLACEHOLDER,
+        };
+        for (facing, direction, first, last) in [
+            (Vec2::new(0.1, -1.0), "down", 0, 1),
+            (Vec2::new(-0.1, 1.0), "up", 2, 3),
+            (Vec2::new(-1.0, 0.1), "left", 4, 4),
+            (Vec2::new(1.0, -0.1), "right", 5, 5),
+        ] {
+            let (name, range) = npc_standard_animation_for(&patrol, facing, 8);
+            assert_eq!(name, format!("patrol_{direction}"));
+            assert_eq!((range.start, range.end), (first, last));
+            assert!(range.looping);
+            let (name, range) = npc_standard_animation_for(&chase, facing, 8);
+            assert_eq!(name, format!("chase_{direction}"));
+            assert_eq!((range.start, range.end), (16 + first, 16 + last));
+            assert!(range.looping);
+        }
+    }
+}
