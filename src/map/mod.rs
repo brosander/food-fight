@@ -11,6 +11,14 @@ pub struct Wall {
     pub half_size: Vec2,
 }
 
+pub const ARENA_HALF: Vec2 = Vec2::new(384.0, 224.0);
+pub const CAMERA_SCALE: f32 = 2.0 / 3.0;
+pub const CAMERA_CENTER_Y: f32 = 32.0;
+
+pub const fn cafeteria_point(x: f32, y: f32) -> Vec2 {
+    Vec2::new(x * 0.8, y * 0.7)
+}
+
 pub struct MapPlugin;
 
 impl Plugin for MapPlugin {

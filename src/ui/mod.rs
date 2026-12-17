@@ -95,7 +95,7 @@ fn setup_main_menu(mut commands: Commands) {
             ));
 
             parent.spawn((
-                Text::new("[A] = Pickup food | [X] = Pickup launcher | RT = Throw/Fire"),
+                Text::new("A: Food / launcher  ·  X: Melee item  ·  RT: Throw  ·  RB: Defend"),
                 TextFont {
                     font_size: 14.0,
                     ..default()

@@ -2,41 +2,44 @@ use bevy::prelude::*;
 use rand::Rng;
 
 use super::components::*;
+use crate::map::cafeteria_point;
 use crate::sprites::{
-    food_atlas_index, food_type_row, melee_atlas_index, melee_weapon_type_row, AnimationState,
-    FrameRange, SpriteAssets,
+    food_atlas_index, food_draw_size, food_type_row, melee_atlas_index, melee_weapon_type_row,
+    AnimationState, FrameRange, SpriteAssets,
 };
 use crate::states::Gameplay;
 
+const FOOD_RESPAWN_SECS: f32 = 3.5;
 const MELEE_RESPAWN_SECS: f32 = 15.0;
 const MELEE_SPAWN_POSITIONS: &[(f32, f32)] = &[(-280.0, 50.0), (280.0, -50.0)];
 
 /// Hardcoded food spawn positions for the placeholder arena.
-const SPAWN_POSITIONS: &[(f32, f32)] = &[
-    (-200.0, 150.0),
-    (200.0, 150.0),
-    (-200.0, -150.0),
-    (200.0, -150.0),
-    (0.0, 200.0),
+const FOOD_SPAWN_POSITIONS: &[(f32, f32)] = &[
+    (-200.0, 171.0),
+    (200.0, 171.0),
+    (-200.0, -171.0),
+    (200.0, -171.0),
+    (-105.0, 200.0),
     (0.0, -200.0),
-    (-350.0, 0.0),
-    (350.0, 0.0),
+    (-335.0, 0.0),
+    (335.0, 0.0),
 ];
 
 /// Creates food spawn point markers and spawns initial food on entering the Playing state.
 pub fn setup_food_spawns(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
     let mut rng = rand::thread_rng();
 
-    for &(x, y) in SPAWN_POSITIONS {
+    for &(x, y) in FOOD_SPAWN_POSITIONS {
+        let point = cafeteria_point(x, y);
         commands.spawn((
             Sprite {
                 color: Color::srgba(0.5, 0.5, 0.5, 0.3),
                 custom_size: Some(Vec2::new(8.0, 8.0)),
                 ..default()
             },
-            Transform::from_xyz(x, y, 0.0),
+            Transform::from_translation(point.extend(0.0)),
             FoodSpawnPoint {
-                respawn_timer: Timer::from_seconds(5.0, TimerMode::Once),
+                respawn_timer: Timer::from_seconds(FOOD_RESPAWN_SECS, TimerMode::Once),
                 active: true,
             },
             Gameplay,
@@ -54,10 +57,10 @@ pub fn setup_food_spawns(mut commands: Commands, sprite_assets: Res<SpriteAssets
                     layout: sprite_assets.food_layout.clone(),
                     index: ground_index,
                 }),
-                custom_size: Some(stats.size),
+                custom_size: Some(food_draw_size(stats.size)),
                 ..default()
             },
-            Transform::from_xyz(x, y, 0.5),
+            Transform::from_translation(point.extend(0.5)),
             Throwable,
             FoodItem {
                 food_type,
@@ -117,7 +120,7 @@ pub fn food_respawn_system(
                         layout: sprite_assets.food_layout.clone(),
                         index: ground_index,
                     }),
-                    custom_size: Some(stats.size),
+                    custom_size: Some(food_draw_size(stats.size)),
                     ..default()
                 },
                 Transform::from_xyz(transform.translation.x, transform.translation.y, 0.5),
@@ -148,6 +151,7 @@ pub fn setup_melee_spawns(mut commands: Commands, sprite_assets: Res<SpriteAsset
     let mut rng = rand::thread_rng();
 
     for &(x, y) in MELEE_SPAWN_POSITIONS {
+        let point = cafeteria_point(x, y);
         let weapon_type = if rng.gen_bool(0.5) {
             MeleeWeaponType::LunchTray
         } else {
@@ -156,7 +160,7 @@ pub fn setup_melee_spawns(mut commands: Commands, sprite_assets: Res<SpriteAsset
         let row = melee_weapon_type_row(&weapon_type);
 
         commands.spawn((
-            Transform::from_xyz(x, y, 0.0),
+            Transform::from_translation(point.extend(0.0)),
             MeleeWeaponSpawnPoint {
                 respawn_timer: Timer::from_seconds(MELEE_RESPAWN_SECS, TimerMode::Once),
                 active: true,
@@ -171,10 +175,10 @@ pub fn setup_melee_spawns(mut commands: Commands, sprite_assets: Res<SpriteAsset
                     layout: sprite_assets.melee_layout.clone(),
                     index: melee_atlas_index(row, 0),
                 }),
-                custom_size: Some(Vec2::splat(32.0)),
+                custom_size: Some(Vec2::splat(43.2)),
                 ..default()
             },
-            Transform::from_xyz(x, y, 0.6),
+            Transform::from_translation(point.extend(0.6)),
             MeleeWeaponPickup { weapon_type },
             AnimationState::new(
                 "ground",
@@ -234,7 +238,7 @@ pub fn melee_respawn_system(
                     layout: sprite_assets.melee_layout.clone(),
                     index: melee_atlas_index(row, 0),
                 }),
-                custom_size: Some(Vec2::splat(32.0)),
+                custom_size: Some(Vec2::splat(43.2)),
                 ..default()
             },
             Transform::from_xyz(transform.translation.x, transform.translation.y, 0.6),

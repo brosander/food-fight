@@ -2,13 +2,14 @@
 
 A chaotic 2D top-down multiplayer food fight for 1–4 players. Students battle with hurled pizza, bouncing meatballs, and arcing jello in a school cafeteria — while avoiding the Teacher, Principal, and Lunch Lady who are very much not okay with any of this.
 
-Built with Rust and Bevy 0.15. Native on macOS and Steam Deck.
+Built with Rust and Bevy 0.15. Native on macOS and Steam Deck. The painted cafeteria keeps its 768×448 world-unit footprint and current camera. Students and tables are 50% larger relative to the room than in the previous compact layout. Four wide tables replace the six smaller ones, and the side pillars are gone so the center and flank lanes stay open. Adults, food, launchers and impacts are more visible; player and projectile hitboxes are unchanged. Table and counter collisions follow their drawn footprints. The HUD stays above the arena.
 
 ---
 
 ## Gameplay
 
 - **Up to 4 players** join with their gamepads and fight to knock each other out
+- **Faster rounds** — 80 starting HP instead of 100 (six pizza hits rather than seven), and picked-up food returns in 3.5 seconds instead of 5. Throw damage, movement, and rematch controls are unchanged.
 - **8 food types** — pizza, meatball, jello, grapes, milk carton, spaghetti, banana peel, mystery meat — each with different speed, damage, and trajectory
 - **6 launchers** scattered around the map for big plays: slingshot, catapult, soda cannon, and more
 - **3 projectile trajectories** — straight, arcing (with gravity), and bouncing (wall reflections)
@@ -17,6 +18,7 @@ Built with Rust and Bevy 0.15. Native on macOS and Steam Deck.
   - **Principal** — wide detection cone, long stun if caught
   - **Lunch Lady** — stationary at the counter but watching
 - **Elimination & lunch detention** — when a player's health hits zero they are banished to a corner table for the rest of the round. Each corner has a dedicated detention seat (one per player). Eliminated players can't move, throw, or interact — they just sit there watching.
+- **Shake it off** — if an adult catches you, you drop your gear. Hold A / Cross to get moving sooner. You can also wait it out. A short escape window follows, regardless of how you recover. This does not undo elimination.
 - Last player standing wins the round
 - **Multi-round sessions** — after each round the scoreboard shows cumulative damage dealt and **Detention Slips** (how many rivals you personally sent to lunch detention). Press **START** to play another round with the same players and carry the scores forward, or **B (East)** to return to the main menu and reset everything
 
@@ -30,8 +32,10 @@ Controls are fully gamepad-driven. Plug in Xbox 360 / Xbox One / PS4 / PS5 / Swi
 |---|---|
 | Move | Left stick |
 | Aim | Right stick |
-| Pick up food | A / Cross (South) |
-| Pick up launcher | X / Square (West) |
+| Pick up food or launcher | A / Cross (South) |
+| Recover sooner when caught | Hold A / Cross (South) |
+| Pick up melee item | X / Square (West) |
+| Melee / defend | RB |
 | Throw / Fire | RT |
 | Pause / Ready | Start |
 | Leave lobby | B / Circle (East) |

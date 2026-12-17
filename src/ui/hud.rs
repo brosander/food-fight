@@ -44,7 +44,7 @@ pub fn setup_hud(mut commands: Commands, lobby: Res<Lobby>) {
                 height: Val::Percent(100.0),
                 flex_direction: FlexDirection::Column,
                 justify_content: JustifyContent::SpaceBetween,
-                padding: UiRect::all(Val::Px(10.0)),
+                padding: UiRect::all(Val::Px(8.0)),
                 ..default()
             },
             HudRoot,
@@ -69,14 +69,14 @@ fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
     parent
         .spawn(Node {
             flex_direction: FlexDirection::Column,
-            row_gap: Val::Px(4.0),
+            row_gap: Val::Px(2.0),
             ..default()
         })
         .with_children(|col| {
             col.spawn((
                 Text::new(format!("Player {}", player_id)),
                 TextFont {
-                    font_size: 16.0,
+                    font_size: 24.0,
                     ..default()
                 },
                 TextColor(color),
@@ -84,8 +84,8 @@ fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
 
             col.spawn((
                 Node {
-                    width: Val::Px(150.0),
-                    height: Val::Px(16.0),
+                    width: Val::Px(225.0),
+                    height: Val::Px(24.0),
                     ..default()
                 },
                 BackgroundColor(Color::srgb(0.2, 0.2, 0.2)),
@@ -106,7 +106,7 @@ fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
             col.spawn((
                 Text::new(""),
                 TextFont {
-                    font_size: 12.0,
+                    font_size: 18.0,
                     ..default()
                 },
                 TextColor(Color::srgb(0.7, 0.7, 0.7)),
@@ -116,7 +116,7 @@ fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
             col.spawn((
                 Text::new("0 pts | 0 slips"),
                 TextFont {
-                    font_size: 12.0,
+                    font_size: 18.0,
                     ..default()
                 },
                 TextColor(Color::srgb(0.9, 0.7, 0.3)),
@@ -139,7 +139,7 @@ pub fn update_hud(
     scores: Res<RoundScores>,
 ) {
     for (player, health, inventory, launcher, caught) in &players {
-        let health_pct = (health.0 / 100.0 * 100.0).clamp(0.0, 100.0);
+        let health_pct = health.fraction() * 100.0;
         for (fill, mut node) in &mut health_fills {
             if fill.player_id == player.id {
                 node.width = Val::Percent(health_pct);

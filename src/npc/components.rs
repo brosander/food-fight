@@ -61,6 +61,7 @@ pub struct Suspicious;
 #[derive(Component)]
 pub struct Caught {
     pub stun_timer: Timer,
+    pub notice: Entity,
 }
 
 /// Applied to any NPC authority figure when struck by a food projectile.

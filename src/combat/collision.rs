@@ -146,7 +146,7 @@ pub fn food_player_collision_system(
                         layout: sprite_assets.effects_layout.clone(),
                         index: hit_start,
                     }),
-                    custom_size: Some(Vec2::new(24.0, 24.0)),
+                    custom_size: Some(Vec2::splat(32.4)),
                     ..default()
                 },
                 Transform::from_xyz(player_tf.translation.x, player_tf.translation.y, 3.0),
@@ -231,7 +231,7 @@ pub fn food_npc_collision_system(
                         layout: sprite_assets.effects_layout.clone(),
                         index: hit_start,
                     }),
-                    custom_size: Some(Vec2::new(24.0, 24.0)),
+                    custom_size: Some(Vec2::splat(32.4)),
                     ..default()
                 },
                 Transform::from_xyz(npc_tf.translation.x, npc_tf.translation.y, 3.0),

@@ -85,6 +85,7 @@ pub struct PlayerSpriteId(#[allow(dead_code)] pub u8); // indexes into SpriteAss
 // --- Resource ---
 
 #[derive(Resource)]
+#[cfg_attr(test, derive(Default))]
 pub struct SpriteAssets {
     pub player_images: [Handle<Image>; 4],
     pub player_layout: Handle<TextureAtlasLayout>,
@@ -109,6 +110,9 @@ pub struct SpriteAssets {
     pub melee_layout: Handle<TextureAtlasLayout>,
 
     pub cafeteria_bg: Handle<Image>,
+    pub cafeteria_table: Handle<Image>,
+    pub cafeteria_counter: Handle<Image>,
+    pub detention_bench: Handle<Image>,
 }
 
 // --- Loading ---
@@ -119,35 +123,35 @@ fn load_sprite_assets(
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
     let player_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(32, 32),
+        UVec2::splat(64),
         8,
         4,
         None,
         None,
     ));
     let teacher_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(32, 32),
+        UVec2::splat(64),
         7,
         4,
         None,
         None,
     ));
     let principal_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(32, 32),
+        UVec2::splat(64),
         7,
         4,
         None,
         None,
     ));
     let lunch_lady_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(32, 32),
+        UVec2::splat(64),
         6,
         3,
         None,
         None,
     ));
     let food_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(16, 16),
+        UVec2::splat(48),
         8,
         8,
         None,
@@ -161,7 +165,7 @@ fn load_sprite_assets(
         None,
     ));
     let effects_layout = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(32, 32),
+        UVec2::splat(64),
         6,
         3,
         None,
@@ -198,6 +202,9 @@ fn load_sprite_assets(
         melee_image: asset_server.load("sprites/melee/melee_weapons.png"),
         melee_layout,
         cafeteria_bg: asset_server.load("sprites/map/cafeteria_bg.png"),
+        cafeteria_table: asset_server.load("sprites/map/cafeteria_table.png"),
+        cafeteria_counter: asset_server.load("sprites/map/cafeteria_counter.png"),
+        detention_bench: asset_server.load("sprites/map/detention_bench.png"),
     });
 }
 
@@ -224,7 +231,7 @@ fn spawn_melee_visuals(
                     layout: sprite_assets.melee_layout.clone(),
                     index: equipped_idx,
                 }),
-                custom_size: Some(Vec2::splat(32.0)),
+                custom_size: Some(Vec2::splat(43.2)),
                 color: Color::srgba(1.0, 1.0, 1.0, 0.0), // hidden until first update
                 ..default()
             },
@@ -530,6 +537,10 @@ pub const fn melee_weapon_type_row(
 
 // --- Type-to-Row Mappings ---
 
+pub fn food_draw_size(size: Vec2) -> Vec2 {
+    size * (16.0 / size.max_element()).max(1.35)
+}
+
 pub const fn food_type_row(food_type: &FoodType) -> usize {
     match food_type {
         FoodType::Pizza => 0,
@@ -796,6 +807,12 @@ fn lunch_lady_animation_for(state: &NpcState, facing: Vec2) -> (&'static str, Fr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn food_draw_size_keeps_tiny_items_readable_without_squashing_them() {
+        assert_eq!(food_draw_size(Vec2::splat(8.0)), Vec2::splat(16.0));
+        assert_eq!(food_draw_size(Vec2::new(8.0, 4.0)), Vec2::new(16.0, 8.0));
+    }
 
     #[test]
     fn patrolling_and_chasing_use_the_directional_atlas_rows() {

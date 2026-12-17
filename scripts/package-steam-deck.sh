@@ -67,6 +67,7 @@ the Steam shortcut; no Steam SDK feature, app ID 480 file, or Steam developer
 account is needed. Start enters the lobby, A/South joins, then Start readies up.
 Use left stick to move, right stick to aim, A/South to pick up food or a launcher,
 X/West for a melee item, RT to throw or fire, and RB for melee/defense.
+When caught, hold A/South to recover faster.
 DOC
 {
     printf 'Source: %s\nArchitecture: Linux ELF64 x86-64\nHighest required glibc: %s\nAllowed glibc ceiling: %s\n' "${GITHUB_SHA:-local build}" "$highest" "$ceiling"

@@ -5,8 +5,8 @@ use crate::sprites::{effects_atlas_index, food_splat_index, SpriteAssets};
 use crate::states::Gameplay;
 
 /// Play area bounds (must match movement.rs).
-const BOUNDS_X: f32 = 480.0;
-const BOUNDS_Y: f32 = 320.0;
+const BOUNDS_X: f32 = crate::map::ARENA_HALF.x;
+const BOUNDS_Y: f32 = crate::map::ARENA_HALF.y;
 
 /// Moves straight-flying projectiles and despawns them when out of range or off screen.
 pub fn straight_trajectory_system(
@@ -26,8 +26,8 @@ pub fn straight_trajectory_system(
 
         // Despawn if out of range or off screen
         if flight.distance_traveled > flight.max_range
-            || transform.translation.x.abs() > BOUNDS_X + 50.0
-            || transform.translation.y.abs() > BOUNDS_Y + 50.0
+            || transform.translation.x.abs() > BOUNDS_X
+            || transform.translation.y.abs() > BOUNDS_Y
         {
             commands.entity(entity).despawn();
         }
@@ -77,9 +77,7 @@ pub fn arc_trajectory_system(
         }
 
         // Also despawn if way off screen
-        if transform.translation.x.abs() > BOUNDS_X + 50.0
-            || transform.translation.y.abs() > BOUNDS_Y + 50.0
-        {
+        if transform.translation.x.abs() > BOUNDS_X || transform.translation.y.abs() > BOUNDS_Y {
             commands.entity(entity).despawn();
         }
     }
@@ -171,7 +169,7 @@ fn spawn_splat(
                 layout: sprite_assets.effects_layout.clone(),
                 index,
             }),
-            custom_size: Some(Vec2::new(20.0, 20.0)),
+            custom_size: Some(Vec2::splat(27.0)),
             ..default()
         },
         Transform::from_xyz(position.x, position.y, 0.1),

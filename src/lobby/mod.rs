@@ -50,11 +50,11 @@ pub const PLAYER_COLORS: [Color; 4] = [
     Color::srgb(1.0, 0.9, 0.2), // Yellow
 ];
 
-const SPAWN_POSITIONS: [Vec2; 4] = [
-    Vec2::new(-150.0, 100.0),
-    Vec2::new(150.0, 100.0),
-    Vec2::new(-150.0, -100.0),
-    Vec2::new(150.0, -100.0),
+pub const SPAWN_POSITIONS: [Vec2; 4] = [
+    Vec2::new(-76.0, 49.0),
+    Vec2::new(76.0, 49.0),
+    Vec2::new(-76.0, -49.0),
+    Vec2::new(76.0, -49.0),
 ];
 
 #[derive(Resource, Default)]
@@ -225,7 +225,8 @@ fn spawn_players_from_lobby(
                     layout: sprite_assets.player_layout.clone(),
                     index: idle_start,
                 }),
-                custom_size: Some(Vec2::new(32.0, 32.0)),
+                custom_size: Some(Vec2::splat(48.0)),
+                anchor: bevy::sprite::Anchor::Custom(Vec2::new(0.0, 16.0 / 48.0 - 0.5)),
                 ..default()
             },
             Transform::from_translation(SPAWN_POSITIONS[slot.player_id as usize].extend(1.0)),
@@ -233,7 +234,7 @@ fn spawn_players_from_lobby(
                 id: slot.player_id + 1,
                 speed: 200.0,
             },
-            Health(100.0),
+            Health(ROUND_HEALTH),
             Velocity(Vec2::ZERO),
             ControllerLink(slot.controller_id),
             ControllerInput::default(),
@@ -257,6 +258,44 @@ fn spawn_players_from_lobby(
 mod tests {
     use super::*;
     use crate::input::{ButtonState, RegisteredController};
+
+    #[test]
+    fn match_spawns_each_controller_with_round_health_and_centered_feet() {
+        let mut app = App::new();
+        let controller_a = app.world_mut().spawn_empty().id();
+        let controller_b = app.world_mut().spawn_empty().id();
+        let controllers = [controller_a, controller_b];
+        app.insert_resource(Lobby {
+            slots: controllers
+                .into_iter()
+                .enumerate()
+                .map(|(slot, id)| PlayerSlot {
+                    player_id: slot as u8,
+                    controller_id: ControllerId::Bevy(id),
+                    color: PLAYER_COLORS[slot],
+                    display_name: format!("Player {}", slot + 1),
+                    ready: true,
+                })
+                .collect(),
+        })
+        .insert_resource(SpriteAssets::default())
+        .add_systems(Update, spawn_players_from_lobby);
+        app.update();
+
+        let world = app.world_mut();
+        let mut players = world.query::<(&Player, &Health, &Sprite, &Transform, &ControllerLink)>();
+        assert_eq!(players.iter(world).count(), controllers.len());
+        for (player, health, sprite, transform, controller) in players.iter(world) {
+            let slot = usize::from(player.id - 1);
+            assert_eq!(controller.0, ControllerId::Bevy(controllers[slot]));
+            assert_eq!(transform.translation.truncate(), SPAWN_POSITIONS[slot]);
+            assert_eq!(health.0.to_bits(), ROUND_HEALTH.to_bits());
+            assert_eq!(sprite.custom_size, Some(Vec2::splat(48.0)));
+            assert_eq!(sprite.anchor.as_vec().x.to_bits(), 0.0_f32.to_bits());
+            assert_eq!(transform.scale, Vec3::ONE);
+            assert!(f32::mul_add(sprite.anchor.as_vec().y + 0.5, 48.0, -16.0).abs() < 0.001);
+        }
+    }
 
     #[test]
     fn five_controllers_are_capped_at_four_and_cannot_join_twice() {

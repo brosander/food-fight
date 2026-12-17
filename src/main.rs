@@ -35,9 +35,9 @@ fn main() {
                     }),
                     ..default()
                 })
-                .set(ImagePlugin::default_nearest()),
+                .set(ImagePlugin::default_linear()),
         )
-        .insert_resource(ClearColor(Color::srgb(0.15, 0.15, 0.2)))
+        .insert_resource(ClearColor(Color::srgb(0.063, 0.10, 0.12)))
         .init_state::<GameState>()
         // Sprite assets (must be before gameplay plugins)
         .add_plugins(sprites::SpritePlugin)
@@ -89,5 +89,16 @@ fn mark_session_active(mut commands: Commands) {
 }
 
 fn setup_camera(mut commands: Commands) {
-    commands.spawn(Camera2d);
+    commands.spawn((
+        Camera2d,
+        OrthographicProjection {
+            scaling_mode: bevy::render::camera::ScalingMode::AutoMin {
+                min_width: 1280.0,
+                min_height: 800.0,
+            },
+            scale: map::CAMERA_SCALE,
+            ..OrthographicProjection::default_2d()
+        },
+        Transform::from_xyz(0.0, map::CAMERA_CENTER_Y, 0.0),
+    ));
 }
