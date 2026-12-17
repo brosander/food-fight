@@ -177,7 +177,7 @@ pub fn expire_recovery(
 
 fn notice_offset(player: Vec2) -> Vec2 {
     let x = player.x.clamp(-290.0, 290.0) - player.x;
-    let y = if player.y > 172.0 { -29.0 } else { 29.0 };
+    let y = if player.y > 160.0 { -40.0 } else { 40.0 };
     Vec2::new(x, y)
 }
 
@@ -196,8 +196,8 @@ mod tests {
     #[test]
     fn recovery_notice_stays_clear_of_arena_edges() {
         let corner = Vec2::new(350.0, 195.0);
-        assert_eq!(corner + notice_offset(corner), Vec2::new(290.0, 166.0));
-        assert_eq!(notice_offset(Vec2::ZERO), Vec2::Y * 29.0);
+        assert_eq!(corner + notice_offset(corner), Vec2::new(290.0, 155.0));
+        assert_eq!(notice_offset(Vec2::ZERO), Vec2::Y * 40.0);
     }
 
     #[test]

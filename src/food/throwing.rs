@@ -6,7 +6,9 @@ use crate::audio::SoundEvent;
 use crate::input::ControllerInput;
 use crate::npc::components::Caught;
 use crate::player::components::Eliminated;
-use crate::sprites::{food_atlas_index, food_type_row, AnimationState, FrameRange, SpriteAssets};
+use crate::sprites::{
+    food_atlas_index, food_draw_size, food_type_row, AnimationState, FrameRange, SpriteAssets,
+};
 use crate::states::Gameplay;
 
 const PICKUP_RANGE: f32 = 70.0;
@@ -128,7 +130,7 @@ pub fn throw_system(
                     layout: sprite_assets.food_layout.clone(),
                     index: flight_start,
                 }),
-                custom_size: Some(stats.size * 0.8),
+                custom_size: Some(food_draw_size(stats.size * 0.8)),
                 ..default()
             },
             Transform::from_xyz(player_tf.translation.x, player_tf.translation.y, 2.0),

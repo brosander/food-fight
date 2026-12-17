@@ -1,13 +1,13 @@
 use bevy::prelude::*;
 
 use super::{cafeteria_point, Wall, ARENA_HALF};
+use crate::player::components::DETENTION_CORNERS;
 use crate::sprites::SpriteAssets;
 use crate::states::Gameplay;
 
-/// Spawns the cafeteria map: one background sprite for visuals, invisible Wall
-/// entities for collision. All decorative elements (tables, doors, markers) are
-/// baked into the background image; only elements that need AABB collision are
-/// spawned as separate entities.
+const TABLE_SIZE: Vec2 = Vec2::new(144.0, 27.0);
+const COUNTER_SIZE: Vec2 = Vec2::new(444.0, 27.0);
+
 pub fn spawn_cafeteria(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
     // Background — full cafeteria art at z=-1.0 (behind all gameplay entities)
     commands.spawn((
@@ -46,35 +46,48 @@ pub fn spawn_cafeteria(mut commands: Commands, sprite_assets: Res<SpriteAssets>)
         Vec2::new(thickness, bounds_y * 2.0),
     );
 
-    // Cafeteria tables
-    for row in [-120.0_f32, 120.0] {
-        for col in [-250.0_f32, 0.0, 250.0] {
-            spawn_wall(
+    for y in [-80.0, 80.0] {
+        for x in [-182.0, 182.0] {
+            spawn_fixture(
                 &mut commands,
-                Vec3::new(col, row, 0.0),
-                Vec2::new(120.0, 24.0),
+                sprite_assets.cafeteria_table.clone(),
+                Vec2::new(x, y),
+                TABLE_SIZE,
             );
         }
     }
+    spawn_fixture(
+        &mut commands,
+        sprite_assets.cafeteria_counter.clone(),
+        Vec2::new(0.0, 176.0),
+        COUNTER_SIZE,
+    );
+    for corner in DETENTION_CORNERS {
+        commands.spawn((
+            Sprite {
+                image: sprite_assets.detention_bench.clone(),
+                custom_size: Some(Vec2::new(100.0, 24.0)),
+                ..default()
+            },
+            Transform::from_translation(corner.extend(-0.05)),
+            Gameplay,
+        ));
+    }
+}
 
-    // Lunch counter
-    spawn_wall(
-        &mut commands,
-        Vec3::new(0.0, 260.0, 0.0),
-        Vec2::new(400.0, 20.0),
-    );
-
-    // Pillars
-    spawn_wall(
-        &mut commands,
-        Vec3::new(-380.0, 0.0, 0.0),
-        Vec2::new(24.0, 80.0),
-    );
-    spawn_wall(
-        &mut commands,
-        Vec3::new(380.0, 0.0, 0.0),
-        Vec2::new(24.0, 80.0),
-    );
+fn spawn_fixture(commands: &mut Commands, image: Handle<Image>, position: Vec2, size: Vec2) {
+    commands.spawn((
+        Sprite {
+            image,
+            custom_size: Some(size),
+            ..default()
+        },
+        Transform::from_translation(position.extend(0.0)),
+        Wall {
+            half_size: size / 2.0,
+        },
+        Gameplay,
+    ));
 }
 
 /// Spawns a collision-only wall entity (no visual — baked into cafeteria_bg).
@@ -96,7 +109,6 @@ mod tests {
     use crate::food::spawning::{setup_food_spawns, setup_melee_spawns};
     use crate::lobby::SPAWN_POSITIONS;
     use crate::map::{CAMERA_CENTER_Y, CAMERA_SCALE};
-    use crate::player::components::DETENTION_CORNERS;
     use std::collections::{HashSet, VecDeque};
 
     #[test]
@@ -119,7 +131,12 @@ mod tests {
             .iter(world)
             .map(|(position, wall)| (position.translation.truncate(), wall.half_size))
             .collect();
-        assert_eq!(walls.len(), 13);
+        assert_eq!(walls.len(), 9);
+        let mut fixtures = world.query::<(&Wall, &Sprite)>();
+        assert_eq!(fixtures.iter(world).count(), 5);
+        for (wall, drawn) in fixtures.iter(world) {
+            assert_eq!(drawn.custom_size, Some(wall.half_size * 2.0));
+        }
         let targets: Vec<_> = world
             .query_filtered::<&Transform, Or<(
                 With<Throwable>,

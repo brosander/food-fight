@@ -2,7 +2,7 @@
 
 A chaotic 2D top-down multiplayer food fight for 1–4 players. Students battle with hurled pizza, bouncing meatballs, and arcing jello in a school cafeteria — while avoiding the Teacher, Principal, and Lunch Lady who are very much not okay with any of this.
 
-Built with Rust and Bevy 0.15. Native on macOS and Steam Deck. The cafeteria, cast and throwable food use hand-painted-style raster artwork. The world camera draws characters, food, launchers and impacts at 1.5× the original scale without stacking earlier sprite boosts. The playable cafeteria is 768×448 world units (formerly 960×640), with the same four starts, item types and collision rules in a tighter layout. The HUD stays screen-sized above the arena.
+Built with Rust and Bevy 0.15. Native on macOS and Steam Deck. The painted cafeteria keeps its 768×448 world-unit footprint and current camera. Students and tables are 50% larger relative to the room than in the previous compact layout. Four wide tables replace the six smaller ones, and the side pillars are gone so the center and flank lanes stay open. Adults, food, launchers and impacts are more visible; player and projectile hitboxes are unchanged. Table and counter collisions follow their drawn footprints. The HUD stays above the arena.
 
 ---
 

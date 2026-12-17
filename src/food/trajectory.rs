@@ -169,7 +169,7 @@ fn spawn_splat(
                 layout: sprite_assets.effects_layout.clone(),
                 index,
             }),
-            custom_size: Some(Vec2::splat(20.0)),
+            custom_size: Some(Vec2::splat(27.0)),
             ..default()
         },
         Transform::from_xyz(position.x, position.y, 0.1),

@@ -50,7 +50,7 @@ fn spawn_npcs(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
                 layout: sprite_assets.teacher_layout.clone(),
                 index: teacher_idle,
             }),
-            custom_size: Some(Vec2::splat(28.0)),
+            custom_size: Some(Vec2::splat(41.0)),
             ..default()
         },
         Transform::from_xyz(teacher_start.x, teacher_start.y, 1.5),
@@ -92,7 +92,7 @@ fn spawn_npcs(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
                 layout: sprite_assets.principal_layout.clone(),
                 index: principal_idle,
             }),
-            custom_size: Some(Vec2::splat(32.0)),
+            custom_size: Some(Vec2::splat(46.0)),
             ..default()
         },
         Transform::from_xyz(0.0, 0.0, 1.5),
@@ -134,10 +134,10 @@ fn spawn_npcs(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
                 layout: sprite_assets.lunch_lady_layout.clone(),
                 index: ll_idle,
             }),
-            custom_size: Some(Vec2::splat(28.0)),
+            custom_size: Some(Vec2::splat(41.0)),
             ..default()
         },
-        Transform::from_translation(cafeteria_point(0.0, 225.0).extend(1.5)),
+        Transform::from_translation(Vec2::new(0.0, 141.0).extend(1.5)),
         NpcAuthority {
             role: NpcRole::LunchLady,
             detection_radius: 80.0,
@@ -147,7 +147,7 @@ fn spawn_npcs(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
         },
         NpcState::Patrolling { waypoint_index: 0 },
         PatrolPath {
-            waypoints: vec![cafeteria_point(0.0, 225.0)],
+            waypoints: vec![Vec2::new(0.0, 141.0)],
         },
         Facing(-Vec2::Y),
         AnimationState::new(

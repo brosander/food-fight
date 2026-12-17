@@ -14,6 +14,9 @@ ATLAS_DIMENSIONS = {
     "sprites/food/food_items.png": (384, 384),
     "sprites/effects/effects.png": (384, 192),
     "sprites/map/cafeteria_bg.png": (1440, 960),
+    "sprites/map/cafeteria_table.png": (576, 108),
+    "sprites/map/cafeteria_counter.png": (888, 54),
+    "sprites/map/detention_bench.png": (400, 96),
 }
 paths = set()
 for source in (ROOT / "src").rglob("*.rs"):

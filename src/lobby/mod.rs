@@ -51,10 +51,10 @@ pub const PLAYER_COLORS: [Color; 4] = [
 ];
 
 pub const SPAWN_POSITIONS: [Vec2; 4] = [
-    crate::map::cafeteria_point(-150.0, 100.0),
-    crate::map::cafeteria_point(150.0, 100.0),
-    crate::map::cafeteria_point(-150.0, -100.0),
-    crate::map::cafeteria_point(150.0, -100.0),
+    Vec2::new(-76.0, 49.0),
+    Vec2::new(76.0, 49.0),
+    Vec2::new(-76.0, -49.0),
+    Vec2::new(76.0, -49.0),
 ];
 
 #[derive(Resource, Default)]
@@ -225,7 +225,8 @@ fn spawn_players_from_lobby(
                     layout: sprite_assets.player_layout.clone(),
                     index: idle_start,
                 }),
-                custom_size: Some(Vec2::splat(32.0)),
+                custom_size: Some(Vec2::splat(48.0)),
+                anchor: bevy::sprite::Anchor::Custom(Vec2::new(0.0, 16.0 / 48.0 - 0.5)),
                 ..default()
             },
             Transform::from_translation(SPAWN_POSITIONS[slot.player_id as usize].extend(1.0)),
@@ -289,10 +290,10 @@ mod tests {
             assert_eq!(controller.0, ControllerId::Bevy(controllers[slot]));
             assert_eq!(transform.translation.truncate(), SPAWN_POSITIONS[slot]);
             assert_eq!(health.0.to_bits(), ROUND_HEALTH.to_bits());
-            assert_eq!(sprite.custom_size, Some(Vec2::splat(32.0)));
+            assert_eq!(sprite.custom_size, Some(Vec2::splat(48.0)));
             assert_eq!(sprite.anchor.as_vec().x.to_bits(), 0.0_f32.to_bits());
             assert_eq!(transform.scale, Vec3::ONE);
-            assert!(sprite.anchor.as_vec().y.abs() < f32::EPSILON);
+            assert!(f32::mul_add(sprite.anchor.as_vec().y + 0.5, 48.0, -16.0).abs() < 0.001);
         }
     }
 

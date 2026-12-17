@@ -4,8 +4,8 @@ use rand::Rng;
 use super::components::*;
 use crate::map::cafeteria_point;
 use crate::sprites::{
-    food_atlas_index, food_type_row, melee_atlas_index, melee_weapon_type_row, AnimationState,
-    FrameRange, SpriteAssets,
+    food_atlas_index, food_draw_size, food_type_row, melee_atlas_index, melee_weapon_type_row,
+    AnimationState, FrameRange, SpriteAssets,
 };
 use crate::states::Gameplay;
 
@@ -15,11 +15,11 @@ const MELEE_SPAWN_POSITIONS: &[(f32, f32)] = &[(-280.0, 50.0), (280.0, -50.0)];
 
 /// Hardcoded food spawn positions for the placeholder arena.
 const FOOD_SPAWN_POSITIONS: &[(f32, f32)] = &[
-    (-200.0, 165.0),
-    (200.0, 165.0),
-    (-200.0, -165.0),
-    (200.0, -165.0),
-    (0.0, 200.0),
+    (-200.0, 171.0),
+    (200.0, 171.0),
+    (-200.0, -171.0),
+    (200.0, -171.0),
+    (-105.0, 200.0),
     (0.0, -200.0),
     (-335.0, 0.0),
     (335.0, 0.0),
@@ -57,7 +57,7 @@ pub fn setup_food_spawns(mut commands: Commands, sprite_assets: Res<SpriteAssets
                     layout: sprite_assets.food_layout.clone(),
                     index: ground_index,
                 }),
-                custom_size: Some(stats.size),
+                custom_size: Some(food_draw_size(stats.size)),
                 ..default()
             },
             Transform::from_translation(point.extend(0.5)),
@@ -120,7 +120,7 @@ pub fn food_respawn_system(
                         layout: sprite_assets.food_layout.clone(),
                         index: ground_index,
                     }),
-                    custom_size: Some(stats.size),
+                    custom_size: Some(food_draw_size(stats.size)),
                     ..default()
                 },
                 Transform::from_xyz(transform.translation.x, transform.translation.y, 0.5),
@@ -175,7 +175,7 @@ pub fn setup_melee_spawns(mut commands: Commands, sprite_assets: Res<SpriteAsset
                     layout: sprite_assets.melee_layout.clone(),
                     index: melee_atlas_index(row, 0),
                 }),
-                custom_size: Some(Vec2::splat(32.0)),
+                custom_size: Some(Vec2::splat(43.2)),
                 ..default()
             },
             Transform::from_translation(point.extend(0.6)),
@@ -238,7 +238,7 @@ pub fn melee_respawn_system(
                     layout: sprite_assets.melee_layout.clone(),
                     index: melee_atlas_index(row, 0),
                 }),
-                custom_size: Some(Vec2::splat(32.0)),
+                custom_size: Some(Vec2::splat(43.2)),
                 ..default()
             },
             Transform::from_xyz(transform.translation.x, transform.translation.y, 0.6),
