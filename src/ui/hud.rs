@@ -76,7 +76,7 @@ fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
             col.spawn((
                 Text::new(format!("Player {}", player_id)),
                 TextFont {
-                    font_size: 19.0,
+                    font_size: 24.0,
                     ..default()
                 },
                 TextColor(color),
@@ -84,8 +84,8 @@ fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
 
             col.spawn((
                 Node {
-                    width: Val::Px(172.0),
-                    height: Val::Px(18.0),
+                    width: Val::Px(225.0),
+                    height: Val::Px(24.0),
                     ..default()
                 },
                 BackgroundColor(Color::srgb(0.2, 0.2, 0.2)),
@@ -106,7 +106,7 @@ fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
             col.spawn((
                 Text::new(""),
                 TextFont {
-                    font_size: 15.0,
+                    font_size: 18.0,
                     ..default()
                 },
                 TextColor(Color::srgb(0.7, 0.7, 0.7)),
@@ -116,7 +116,7 @@ fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
             col.spawn((
                 Text::new("0 pts | 0 slips"),
                 TextFont {
-                    font_size: 15.0,
+                    font_size: 18.0,
                     ..default()
                 },
                 TextColor(Color::srgb(0.9, 0.7, 0.3)),

@@ -3,8 +3,8 @@ use bevy::prelude::*;
 use super::components::{Eliminated, Player, Velocity, DETENTION_CORNERS};
 
 /// Play area half-extents (pixels from center).
-const BOUNDS_X: f32 = 480.0;
-const BOUNDS_Y: f32 = 320.0;
+const BOUNDS_X: f32 = crate::map::ARENA_HALF.x;
+const BOUNDS_Y: f32 = crate::map::ARENA_HALF.y;
 
 /// Size of the player sprite (for clamping so edges stay in bounds).
 const PLAYER_HALF_SIZE: f32 = 16.0;

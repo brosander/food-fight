@@ -39,10 +39,10 @@ pub struct Eliminated;
 /// World positions of the 4 corner detention tables, indexed by player.id - 1.
 /// Order: bottom-left, bottom-right, top-left, top-right.
 pub const DETENTION_CORNERS: [Vec2; 4] = [
-    Vec2::new(-400.0, -260.0),
-    Vec2::new(400.0, -260.0),
-    Vec2::new(-400.0, 260.0),
-    Vec2::new(400.0, 260.0),
+    crate::map::cafeteria_point(-400.0, -260.0),
+    crate::map::cafeteria_point(400.0, -260.0),
+    crate::map::cafeteria_point(-400.0, 260.0),
+    crate::map::cafeteria_point(400.0, 260.0),
 ];
 
 #[cfg(test)]

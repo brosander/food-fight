@@ -102,7 +102,7 @@ pub fn catch_system(
                 let notice = commands
                     .spawn((
                         Text2d::new("HOLD A · SHAKE IT OFF"),
-                        TextFont::from_font_size(19.0),
+                        TextFont::from_font_size(14.0),
                         TextColor(Color::srgb(1.0, 0.91, 0.47)),
                         Transform::from_translation(
                             notice_offset(player_tf.translation.truncate()).extend(20.0),
@@ -176,8 +176,8 @@ pub fn expire_recovery(
 }
 
 fn notice_offset(player: Vec2) -> Vec2 {
-    let x = player.x.clamp(-350.0, 350.0) - player.x;
-    let y = if player.y > 246.0 { -42.0 } else { 42.0 };
+    let x = player.x.clamp(-290.0, 290.0) - player.x;
+    let y = if player.y > 172.0 { -29.0 } else { 29.0 };
     Vec2::new(x, y)
 }
 
@@ -195,9 +195,9 @@ mod tests {
 
     #[test]
     fn recovery_notice_stays_clear_of_arena_edges() {
-        let corner = Vec2::new(450.0, 299.0);
-        assert_eq!(corner + notice_offset(corner), Vec2::new(350.0, 257.0));
-        assert_eq!(notice_offset(Vec2::ZERO), Vec2::Y * 42.0);
+        let corner = Vec2::new(350.0, 195.0);
+        assert_eq!(corner + notice_offset(corner), Vec2::new(290.0, 166.0));
+        assert_eq!(notice_offset(Vec2::ZERO), Vec2::Y * 29.0);
     }
 
     #[test]
