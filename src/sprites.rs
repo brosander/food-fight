@@ -110,6 +110,9 @@ pub struct SpriteAssets {
     pub melee_layout: Handle<TextureAtlasLayout>,
 
     pub cafeteria_bg: Handle<Image>,
+    pub lunch_cart: Handle<Image>,
+    pub seed_storm: Handle<Image>,
+    pub seed_lane: Handle<Image>,
     pub cafeteria_table: Handle<Image>,
     pub cafeteria_counter: Handle<Image>,
     pub detention_bench: Handle<Image>,
@@ -202,6 +205,9 @@ fn load_sprite_assets(
         melee_image: asset_server.load("sprites/melee/melee_weapons.png"),
         melee_layout,
         cafeteria_bg: asset_server.load("sprites/map/cafeteria_bg.png"),
+        lunch_cart: asset_server.load("sprites/map/lunch_cart.png"),
+        seed_storm: asset_server.load("sprites/launchers/seed_storm.png"),
+        seed_lane: asset_server.load("sprites/effects/melon_warning.png"),
         cafeteria_table: asset_server.load("sprites/map/cafeteria_table.png"),
         cafeteria_counter: asset_server.load("sprites/map/cafeteria_counter.png"),
         detention_bench: asset_server.load("sprites/map/detention_bench.png"),
@@ -562,7 +568,7 @@ pub const fn launcher_type_row(launcher_type: &crate::food::launcher::LauncherTy
         LauncherType::SporkLauncher => 2,
         LauncherType::LunchTrayCatapult => 3,
         LauncherType::StrawBlowgun => 4,
-        LauncherType::WatermelonCatapult => 5,
+        LauncherType::WatermelonCatapult | LauncherType::SeedStorm => 5,
     }
 }
 

@@ -22,6 +22,7 @@ pub enum SoundEvent {
     LauncherFire,
     FoodHit,
     PlayerCaught,
+    MelonWarning,
 }
 
 #[derive(Resource)]
@@ -32,6 +33,7 @@ pub struct SoundAssets {
     pub launcher_fire: Handle<AudioSource>,
     pub food_hit: Handle<AudioSource>,
     pub player_caught: Handle<AudioSource>,
+    pub melon_warning: Handle<AudioSource>,
     pub round_over: Handle<AudioSource>,
 }
 
@@ -43,6 +45,7 @@ fn load_sound_assets(mut commands: Commands, asset_server: Res<AssetServer>) {
         launcher_fire: asset_server.load("sounds/launcher_fire.ogg"),
         food_hit: asset_server.load("sounds/food_hit.ogg"),
         player_caught: asset_server.load("sounds/player_caught.ogg"),
+        melon_warning: asset_server.load("sounds/melon_warning.ogg"),
         round_over: asset_server.load("sounds/round_over.ogg"),
     });
 }
@@ -59,6 +62,7 @@ fn play_sounds(
             SoundEvent::FoodThrow => sounds.food_throw.clone(),
             SoundEvent::LauncherFire => sounds.launcher_fire.clone(),
             SoundEvent::FoodHit => sounds.food_hit.clone(),
+            SoundEvent::MelonWarning => sounds.melon_warning.clone(),
             SoundEvent::PlayerCaught => sounds.player_caught.clone(),
         };
         commands.spawn((AudioPlayer(source), PlaybackSettings::DESPAWN));
@@ -79,7 +83,7 @@ mod tests {
     #[test]
     fn cues_spawn_the_expected_one_shot_players() {
         let mut app = App::new();
-        let sources: [Handle<AudioSource>; 7] =
+        let sources: [Handle<AudioSource>; 8] =
             std::array::from_fn(|i| Handle::weak_from_u128(i as u128 + 1));
         app.add_event::<SoundEvent>()
             .insert_resource(SoundAssets {
@@ -89,7 +93,8 @@ mod tests {
                 launcher_fire: sources[3].clone(),
                 food_hit: sources[4].clone(),
                 player_caught: sources[5].clone(),
-                round_over: sources[6].clone(),
+                melon_warning: sources[6].clone(),
+                round_over: sources[7].clone(),
             })
             .add_systems(Update, play_sounds);
         for (event, expected) in [
@@ -99,6 +104,7 @@ mod tests {
             SoundEvent::LauncherFire,
             SoundEvent::FoodHit,
             SoundEvent::PlayerCaught,
+            SoundEvent::MelonWarning,
         ]
         .into_iter()
         .zip(&sources)
@@ -109,7 +115,7 @@ mod tests {
         }
         app.add_systems(Update, play_round_over);
         app.update();
-        assert_one_shot(&mut app, &sources[6]);
+        assert_one_shot(&mut app, &sources[7]);
     }
 
     fn assert_one_shot(app: &mut App, expected: &Handle<AudioSource>) {

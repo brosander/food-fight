@@ -5,7 +5,14 @@ use crate::food::components::InFlight;
 
 /// Prevents players from walking through walls. Uses AABB push-out.
 pub fn wall_collision_system(
-    mut movers: Query<&mut Transform, (Without<Wall>, Without<InFlight>)>,
+    mut movers: Query<
+        &mut Transform,
+        (
+            Without<Wall>,
+            Without<InFlight>,
+            Without<crate::food::melon::MelonScenery>,
+        ),
+    >,
     walls: Query<(&Transform, &Wall)>,
 ) {
     for mut mover_tf in &mut movers {

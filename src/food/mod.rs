@@ -1,6 +1,7 @@
 pub mod components;
 pub mod launcher;
 pub mod melee;
+pub mod melon;
 pub mod spawning;
 pub mod throwing;
 pub mod trajectory;
@@ -18,9 +19,26 @@ impl Plugin for FoodPlugin {
             (
                 spawning::setup_food_spawns,
                 launcher::setup_launcher_spawns,
+                melon::setup_cart,
                 spawning::setup_melee_spawns,
             )
                 .run_if(not(resource_exists::<GameSessionActive>)),
+        )
+        .add_systems(
+            FixedUpdate,
+            (
+                melon::release_bursts
+                    .after(launcher::launcher_fire_system)
+                    .before(trajectory::straight_trajectory_system),
+                melon::roll_cart.before(melon::intercept_seeds),
+                melon::intercept_seeds
+                    .after(trajectory::straight_trajectory_system)
+                    .before(crate::map::collision::projectile_wall_collision_system)
+                    .before(crate::combat::collision::food_player_collision_system)
+                    .before(crate::combat::collision::food_npc_collision_system),
+                melon::spend_cart.after(melon::intercept_seeds),
+            )
+                .run_if(in_state(GameState::Playing)),
         )
         .add_systems(
             FixedUpdate,

@@ -17,6 +17,7 @@ pub enum LauncherType {
     LunchTrayCatapult,
     StrawBlowgun,
     WatermelonCatapult,
+    SeedStorm,
 }
 
 impl LauncherType {
@@ -72,6 +73,16 @@ impl LauncherType {
                 size: Vec2::new(20.0, 6.0),
                 projectile_size: Vec2::new(6.0, 6.0),
             },
+            Self::SeedStorm => LauncherStats {
+                cooldown_secs: 0.20,
+                speed_multiplier: 1.0,
+                range_multiplier: 1.0,
+                damage_multiplier: 1.0,
+                uses: 1,
+                color: Color::srgb(0.98, 0.32, 0.48),
+                size: Vec2::new(24.0, 18.0),
+                projectile_size: Vec2::splat(13.0),
+            },
             // Single-shot, slow, devastating. Fires a massive watermelon in an arc.
             Self::WatermelonCatapult => LauncherStats {
                 cooldown_secs: 1.0,
@@ -86,7 +97,7 @@ impl LauncherType {
         }
     }
 
-    pub const ALL: &[Self] = &[
+    const ORDINARY: &[Self] = &[
         Self::Slingshot,
         Self::KetchupGun,
         Self::SporkLauncher,
@@ -94,6 +105,31 @@ impl LauncherType {
         Self::StrawBlowgun,
         Self::WatermelonCatapult,
     ];
+}
+
+fn choose_launcher(rng: &mut impl rand::Rng) -> LauncherType {
+    let draw = rng.gen_range(0..=LauncherType::ORDINARY.len() * 2);
+    LauncherType::ORDINARY
+        .get(draw / 2)
+        .copied()
+        .unwrap_or(LauncherType::SeedStorm)
+}
+
+fn pickup_sprite(kind: LauncherType, art: &SpriteAssets) -> Sprite {
+    let mut sprite = Sprite {
+        custom_size: Some(kind.stats().size * 1.35),
+        ..default()
+    };
+    if kind == LauncherType::SeedStorm {
+        sprite.image = art.seed_storm.clone();
+    } else {
+        sprite.image = art.launcher_image.clone();
+        sprite.texture_atlas = Some(TextureAtlas {
+            layout: art.launcher_layout.clone(),
+            index: launcher_atlas_index(launcher_type_row(&kind), 0),
+        });
+    }
+    sprite
 }
 
 pub struct LauncherStats {
@@ -134,7 +170,6 @@ const MIN_PROJECTILE_SPEED: f32 = 250.0;
 
 /// Spawn the single center launcher spawn point and its initial pickup.
 pub fn setup_launcher_spawns(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
-    use rand::Rng;
     let mut rng = rand::thread_rng();
 
     // Spawn the persistent spawn-point marker at center, already active
@@ -149,21 +184,10 @@ pub fn setup_launcher_spawns(mut commands: Commands, sprite_assets: Res<SpriteAs
     ));
 
     // Immediately place one launcher at center on game start.
-    let launcher_type = LauncherType::ALL[rng.gen_range(0..LauncherType::ALL.len())];
-    let stats = launcher_type.stats();
-    let row = launcher_type_row(&launcher_type);
-    let ground_index = launcher_atlas_index(row, 0);
+    let launcher_type = choose_launcher(&mut rng);
 
     commands.spawn((
-        Sprite {
-            image: sprite_assets.launcher_image.clone(),
-            texture_atlas: Some(TextureAtlas {
-                layout: sprite_assets.launcher_layout.clone(),
-                index: ground_index,
-            }),
-            custom_size: Some(stats.size * 1.35),
-            ..default()
-        },
+        pickup_sprite(launcher_type, &sprite_assets),
         Transform::from_xyz(0.0, 0.0, 0.6),
         LauncherPickup { launcher_type },
         Gameplay,
@@ -177,7 +201,6 @@ pub fn launcher_respawn_system(
     mut spawn_points: Query<(&Transform, &mut LauncherSpawnPoint)>,
     sprite_assets: Res<SpriteAssets>,
 ) {
-    use rand::Rng;
     let mut rng = rand::thread_rng();
 
     for (transform, mut sp) in &mut spawn_points {
@@ -190,21 +213,10 @@ pub fn launcher_respawn_system(
             continue;
         }
 
-        let launcher_type = LauncherType::ALL[rng.gen_range(0..LauncherType::ALL.len())];
-        let stats = launcher_type.stats();
-        let row = launcher_type_row(&launcher_type);
-        let ground_index = launcher_atlas_index(row, 0);
+        let launcher_type = choose_launcher(&mut rng);
 
         commands.spawn((
-            Sprite {
-                image: sprite_assets.launcher_image.clone(),
-                texture_atlas: Some(TextureAtlas {
-                    layout: sprite_assets.launcher_layout.clone(),
-                    index: ground_index,
-                }),
-                custom_size: Some(stats.size * 1.35),
-                ..default()
-            },
+            pickup_sprite(launcher_type, &sprite_assets),
             Transform::from_xyz(transform.translation.x, transform.translation.y, 0.6),
             LauncherPickup { launcher_type },
             Gameplay,
@@ -283,6 +295,20 @@ pub fn launcher_fire_system(
         }
 
         if launcher.uses_remaining == 0 {
+            commands.entity(player_entity).remove::<EquippedLauncher>();
+            continue;
+        }
+
+        if launcher.launcher_type == LauncherType::SeedStorm {
+            super::melon::warn(
+                &mut commands,
+                &sprite_assets,
+                player_entity,
+                player_tf.translation.truncate(),
+                aim_direction,
+            );
+            sound.send(SoundEvent::MelonWarning);
+            launcher.uses_remaining = 0;
             commands.entity(player_entity).remove::<EquippedLauncher>();
             continue;
         }
