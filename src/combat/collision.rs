@@ -61,7 +61,7 @@ pub fn food_player_collision_system(
             }
 
             // Eliminated players can't be hit
-            if eliminated.is_some() {
+            if eliminated.is_some() || health.0 <= 0.0 {
                 continue;
             }
 

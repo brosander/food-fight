@@ -11,7 +11,8 @@ Built with Rust and Bevy 0.15. Native on macOS and Steam Deck. The painted cafet
 - **Up to 4 players** join with their gamepads and fight to knock each other out
 - **Faster rounds** — 80 starting HP instead of 100 (six pizza hits rather than seven), and picked-up food returns in 3.5 seconds instead of 5. Throw damage, movement, and rematch controls are unchanged.
 - **8 food types** — pizza, meatball, jello, grapes, milk carton, spaghetti, banana peel, mystery meat — each with different speed, damage, and trajectory
-- **6 launchers** scattered around the map for big plays: slingshot, catapult, soda cannon, and more
+- **Seven center-case launchers**, including the original Watermelon Catapult and a rare, single-use **Seed Storm**. Pick it up with A / Cross, aim, and tap the right trigger. The striped pink lane and two-note warning thump give everyone three quarters of a second to get behind a table. Five mini melons fan through that lane; one unblocked hit sends a student to detention for the round.
+- **One lunch cart per round.** Walk into its handles or sides to shove it into position. It catches the mini melons that strike it from one burst, then tips and disappears. Move behind it; shots that go around the cart are still live.
 - **3 projectile trajectories** — straight, arcing (with gravity), and bouncing (wall reflections)
 - **NPC authority figures** patrol the cafeteria and chase anyone they catch in the act:
   - **Teacher** — immediately hunts down whoever picks up a launcher, no questions asked
@@ -125,7 +126,7 @@ The core game loop is complete and playable.
 
 - [x] Movement, collision, play area bounds
 - [x] All 8 food types with distinct stats
-- [x] 6 launcher types with cooldowns and charge-up
+- [x] 7 launcher types with cooldowns and charge-up
 - [x] 3 projectile trajectories (straight, arc, bounce)
 - [x] NPC state machines (patrol → suspicious → chase → catch)
 - [x] Dynamic lobby (1–4 players, press to join)
