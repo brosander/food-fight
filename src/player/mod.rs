@@ -1,3 +1,4 @@
+pub mod bot;
 pub mod components;
 pub mod input;
 pub mod movement;
@@ -13,6 +14,7 @@ impl Plugin for PlayerPlugin {
         app.add_systems(
             FixedUpdate,
             (
+                bot::bot_input_system,
                 input::input_system,
                 movement::movement_system,
                 movement::detention_system,

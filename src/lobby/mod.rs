@@ -11,7 +11,7 @@ use bevy::prelude::*;
 
 use crate::food::components::Inventory;
 use crate::input::{ControllerId, ControllerInput, ControllerRegistry};
-use crate::player::components::*;
+use crate::player::{bot::Bot, components::*};
 use crate::sprites::{
     player_atlas_index, AnimationState, FrameRange, PlayerSpriteId, SpriteAssets,
 };
@@ -27,6 +27,7 @@ impl Plugin for LobbyPlugin {
             .add_systems(
                 Update,
                 (
+                    solo_start_system,
                     lobby_join_system,
                     lobby_leave_system,
                     lobby_ready_system,
@@ -64,13 +65,47 @@ pub struct Lobby {
 
 pub struct PlayerSlot {
     pub player_id: u8,
-    pub controller_id: ControllerId,
+    pub controller_id: Option<ControllerId>,
     pub ready: bool,
     pub color: Color,
     pub display_name: String,
 }
 
+fn solo_start_system(
+    mut lobby: ResMut<Lobby>,
+    registry: Res<ControllerRegistry>,
+    mut next_state: ResMut<NextState<GameState>>,
+) {
+    let Some(controller) = registry.controllers.iter().find(|controller| {
+        controller.input.pickup_launcher.just_pressed
+            && (lobby.slots.is_empty()
+                || (lobby.slots.len() == 1 && lobby.slots[0].controller_id == Some(controller.id)))
+    }) else {
+        return;
+    };
+
+    lobby.slots = PLAYER_COLORS
+        .into_iter()
+        .enumerate()
+        .map(|(idx, color)| PlayerSlot {
+            player_id: idx as u8,
+            controller_id: (idx == 0).then_some(controller.id),
+            ready: true,
+            color,
+            display_name: if idx == 0 {
+                "You".to_string()
+            } else {
+                format!("Bot {idx}")
+            },
+        })
+        .collect();
+    next_state.set(GameState::Playing);
+}
+
 fn lobby_join_system(mut lobby: ResMut<Lobby>, registry: Res<ControllerRegistry>) {
+    if lobby.slots.iter().any(|slot| slot.controller_id.is_none()) {
+        return;
+    }
     for controller in &registry.controllers {
         if !controller.input.join.just_pressed {
             continue;
@@ -79,7 +114,7 @@ fn lobby_join_system(mut lobby: ResMut<Lobby>, registry: Res<ControllerRegistry>
         let already_joined = lobby
             .slots
             .iter()
-            .any(|slot| slot.controller_id == controller.id);
+            .any(|slot| slot.controller_id == Some(controller.id));
         if already_joined {
             continue;
         }
@@ -93,7 +128,7 @@ fn lobby_join_system(mut lobby: ResMut<Lobby>, registry: Res<ControllerRegistry>
 
         lobby.slots.push(PlayerSlot {
             player_id,
-            controller_id: controller.id,
+            controller_id: Some(controller.id),
             ready: false,
             color,
             display_name: format!("Player {}", player_id + 1),
@@ -108,6 +143,9 @@ fn lobby_join_system(mut lobby: ResMut<Lobby>, registry: Res<ControllerRegistry>
 }
 
 fn lobby_leave_system(mut lobby: ResMut<Lobby>, registry: Res<ControllerRegistry>) {
+    if lobby.slots.iter().any(|slot| slot.controller_id.is_none()) {
+        return;
+    }
     let mut to_remove = Vec::new();
 
     for controller in &registry.controllers {
@@ -117,7 +155,7 @@ fn lobby_leave_system(mut lobby: ResMut<Lobby>, registry: Res<ControllerRegistry
     }
 
     for id in to_remove {
-        if let Some(pos) = lobby.slots.iter().position(|s| s.controller_id == id) {
+        if let Some(pos) = lobby.slots.iter().position(|s| s.controller_id == Some(id)) {
             let removed = lobby.slots.remove(pos);
             info!("Player {} left the lobby", removed.display_name);
 
@@ -141,7 +179,7 @@ fn lobby_ready_system(
             if let Some(slot) = lobby
                 .slots
                 .iter_mut()
-                .find(|s| s.controller_id == controller.id)
+                .find(|s| s.controller_id == Some(controller.id))
             {
                 slot.ready = !slot.ready;
                 info!("{} ready: {}", slot.display_name, slot.ready);
@@ -165,7 +203,9 @@ fn keyboard_quick_start_system(
     registry: Res<ControllerRegistry>,
     mut next_state: ResMut<NextState<GameState>>,
 ) {
-    if !keyboard.just_pressed(KeyCode::Space) {
+    if lobby.slots.iter().any(|slot| slot.controller_id.is_none())
+        || !keyboard.just_pressed(KeyCode::Space)
+    {
         return;
     }
 
@@ -174,7 +214,7 @@ fn keyboard_quick_start_system(
         let already_joined = lobby
             .slots
             .iter()
-            .any(|slot| slot.controller_id == controller.id);
+            .any(|slot| slot.controller_id == Some(controller.id));
         if already_joined || lobby.slots.len() >= 4 {
             continue;
         }
@@ -184,7 +224,7 @@ fn keyboard_quick_start_system(
 
         lobby.slots.push(PlayerSlot {
             player_id,
-            controller_id: controller.id,
+            controller_id: Some(controller.id),
             ready: true,
             color,
             display_name: format!("Player {}", player_id + 1),
@@ -218,7 +258,7 @@ fn spawn_players_from_lobby(
         let idle_start = player_atlas_index(0, 4);
         let idle_end = player_atlas_index(0, 5);
 
-        commands.spawn((
+        let mut entity = commands.spawn((
             Sprite {
                 image: sprite_assets.player_images[player_id].clone(),
                 texture_atlas: Some(TextureAtlas {
@@ -236,7 +276,6 @@ fn spawn_players_from_lobby(
             },
             Health(ROUND_HEALTH),
             Velocity(Vec2::ZERO),
-            ControllerLink(slot.controller_id),
             ControllerInput::default(),
             Inventory { held_food: None },
             PlayerSpriteId(slot.player_id),
@@ -251,6 +290,11 @@ fn spawn_players_from_lobby(
             ),
             Gameplay,
         ));
+        if let Some(controller) = slot.controller_id {
+            entity.insert(ControllerLink(controller));
+        } else {
+            entity.insert(Bot::new(slot.player_id));
+        }
     }
 }
 
@@ -271,7 +315,7 @@ mod tests {
                 .enumerate()
                 .map(|(slot, id)| PlayerSlot {
                     player_id: slot as u8,
-                    controller_id: ControllerId::Bevy(id),
+                    controller_id: Some(ControllerId::Bevy(id)),
                     color: PLAYER_COLORS[slot],
                     display_name: format!("Player {}", slot + 1),
                     ready: true,
@@ -295,6 +339,94 @@ mod tests {
             assert_eq!(transform.scale, Vec3::ONE);
             assert!(f32::mul_add(sprite.anchor.as_vec().y + 0.5, 48.0, -16.0).abs() < 0.001);
         }
+    }
+
+    #[test]
+    fn native_west_button_enters_actual_solo_game_state() {
+        let mut app = App::new();
+        app.add_plugins((
+            bevy::state::app::StatesPlugin,
+            crate::input::InputPlugin,
+            LobbyPlugin,
+        ))
+        .insert_state(GameState::Lobby)
+        .init_resource::<ButtonInput<KeyCode>>()
+        .insert_resource(SpriteAssets::default());
+
+        let mut controller = Gamepad::default();
+        controller.digital_mut().press(GamepadButton::West);
+        let controller = app.world_mut().spawn(controller).id();
+        app.update();
+        app.update();
+
+        assert_eq!(
+            *app.world().resource::<State<GameState>>().get(),
+            GameState::Playing
+        );
+        let world = app.world_mut();
+        assert_eq!(world.query::<&Bot>().iter(world).count(), 3);
+        assert_eq!(
+            world.query::<&ControllerLink>().single(world).0,
+            ControllerId::Bevy(controller)
+        );
+    }
+
+    #[test]
+    fn solo_button_spawns_one_controller_and_three_bots_and_preserves_couch() {
+        let mut app = App::new();
+        app.init_resource::<Lobby>()
+            .init_resource::<ControllerRegistry>()
+            .init_resource::<NextState<GameState>>()
+            .insert_resource(SpriteAssets::default())
+            .add_systems(
+                Update,
+                (
+                    solo_start_system,
+                    lobby_join_system,
+                    spawn_players_from_lobby,
+                )
+                    .chain(),
+            );
+        let human = app.world_mut().spawn_empty().id();
+        let other = app.world_mut().spawn_empty().id();
+        let player = |entity, solo, join| RegisteredController {
+            id: ControllerId::Bevy(entity),
+            input: ControllerInput {
+                pickup_launcher: ButtonState {
+                    just_pressed: solo,
+                    ..default()
+                },
+                join: ButtonState {
+                    just_pressed: join,
+                    ..default()
+                },
+                ..default()
+            },
+        };
+        app.world_mut()
+            .resource_mut::<ControllerRegistry>()
+            .controllers = vec![player(human, true, false), player(other, false, true)];
+        app.update();
+
+        let world = app.world_mut();
+        assert_eq!(world.query::<&Player>().iter(world).count(), 4);
+        assert_eq!(world.query::<&Bot>().iter(world).count(), 3);
+        assert_eq!(
+            world.query::<&ControllerLink>().single(world).0,
+            ControllerId::Bevy(human),
+        );
+
+        world.resource_mut::<Lobby>().slots.clear();
+        world.resource_mut::<ControllerRegistry>().controllers =
+            vec![player(human, false, true), player(other, false, true)];
+        app.update();
+        app.world_mut()
+            .resource_mut::<ControllerRegistry>()
+            .controllers = vec![player(human, true, false), player(other, false, false)];
+        app.update();
+        let lobby = app.world().resource::<Lobby>();
+        assert_eq!(lobby.slots.len(), 2);
+        assert!(lobby.slots.iter().all(|slot| slot.controller_id.is_some()));
     }
 
     #[test]

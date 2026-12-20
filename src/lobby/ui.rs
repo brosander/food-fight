@@ -40,7 +40,7 @@ pub fn setup_lobby_ui(mut commands: Commands) {
             ));
 
             parent.spawn((
-                Text::new("Press [A] to join!"),
+                Text::new("[A] Join Couch Game  ·  [X] Play Solo vs. 3 Bots"),
                 TextFont {
                     font_size: 20.0,
                     ..default()

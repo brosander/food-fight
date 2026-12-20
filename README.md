@@ -26,6 +26,15 @@ Controls are fully gamepad-driven. Plug in Xbox 360 / Xbox One / PS4 / PS5 / Swi
 
 ---
 
+## Solo experiment
+
+From the lobby, press **X / Square (West)** on your controller to play against three
+bots. Solo is available with an empty lobby or after joining by yourself. The bots
+are students, not teachers: they collect food, move around tables, and throw at
+you or each other under the usual cafeteria rules. The scoreboard carries the same
+three bots into a rematch. To play couch multiplayer instead, join with **A / Cross**
+and ready up with **Start** as usual.
+
 ## Controls
 
 | Action | Button |

@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 
 use crate::input::ControllerRegistry;
-use crate::lobby::PLAYER_COLORS;
+use crate::lobby::{Lobby, PLAYER_COLORS};
 use crate::player::components::{Eliminated, Player};
 use crate::score::CumulativeScores;
 use crate::states::GameState;
@@ -31,15 +31,29 @@ pub fn setup_round_over(
     mut commands: Commands,
     players: Query<(&Player, Option<&Eliminated>)>,
     scores: Res<CumulativeScores>,
+    lobby: Res<Lobby>,
 ) {
     let winner = players
         .iter()
         .find(|(_, elim)| elim.is_none())
         .map(|(p, _)| p.id);
 
+    let name = |id: u8| {
+        lobby
+            .slots
+            .get(usize::from(id - 1))
+            .map_or_else(|| format!("Player {id}"), |slot| slot.display_name.clone())
+    };
     let round_title = winner.map_or_else(
         || "Draw!".to_string(),
-        |id| format!("Player {id} wins this round!"),
+        |id| {
+            let winner_name = name(id);
+            if winner_name == "You" {
+                "You win this round!".to_string()
+            } else {
+                format!("{winner_name} wins this round!")
+            }
+        },
     );
 
     // Collect active players sorted by id
@@ -109,7 +123,7 @@ pub fn setup_round_over(
                 for (player_id, color) in &active {
                     let idx = (player_id - 1) as usize;
                     let entry = &scores.entries[idx];
-                    let name = format!("Player {}", player_id);
+                    let name = name(*player_id);
                     let damage = format!("{}", entry.damage_dealt as u32);
                     let slips = format!("{}", entry.detention_slips);
 

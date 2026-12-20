@@ -31,6 +31,7 @@ pub fn pickup_system(
     food_items: Query<(Entity, &Transform, &FoodItem), With<Throwable>>,
     launchers: Query<(Entity, &Transform, &LauncherPickup)>,
 ) {
+    let mut claimed = bevy::utils::HashSet::<Entity>::default();
     for (player_entity, player_tf, input, mut inventory, equipped_launcher) in &mut players {
         if !input.pickup_food.just_pressed {
             continue;
@@ -47,6 +48,9 @@ pub fn pickup_system(
         let mut nearest: Option<(f32, NearestItem)> = None;
 
         for (food_entity, food_tf, food_item) in &food_items {
+            if claimed.contains(&food_entity) {
+                continue;
+            }
             let dist = player_pos.distance(food_tf.translation.truncate());
             if dist < PICKUP_RANGE && (nearest.is_none() || dist < nearest.as_ref().unwrap().0) {
                 nearest = Some((dist, NearestItem::Food(food_entity, food_item.food_type)));
@@ -54,6 +58,9 @@ pub fn pickup_system(
         }
 
         for (launcher_entity, launcher_tf, pickup) in &launchers {
+            if claimed.contains(&launcher_entity) {
+                continue;
+            }
             let dist = player_pos.distance(launcher_tf.translation.truncate());
             if dist < PICKUP_RANGE && (nearest.is_none() || dist < nearest.as_ref().unwrap().0) {
                 nearest = Some((
@@ -78,12 +85,14 @@ pub fn pickup_system(
         // Pick up the nearest item
         match item {
             NearestItem::Food(food_entity, food_type) => {
+                claimed.insert(food_entity);
                 commands.entity(food_entity).despawn();
                 inventory.held_food = Some(food_type);
                 sound.send(SoundEvent::FoodPickup);
             }
             NearestItem::Launcher(launcher_entity, launcher_type) => {
                 let stats = launcher_type.stats();
+                claimed.insert(launcher_entity);
                 commands.entity(launcher_entity).despawn();
                 commands.entity(player_entity).insert(EquippedLauncher {
                     launcher_type,

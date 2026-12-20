@@ -59,13 +59,13 @@ pub fn setup_hud(mut commands: Commands, lobby: Res<Lobby>) {
                 })
                 .with_children(|top| {
                     for slot in &lobby.slots {
-                        spawn_player_hud(top, slot.player_id + 1, slot.color);
+                        spawn_player_hud(top, slot.player_id + 1, &slot.display_name, slot.color);
                     }
                 });
         });
 }
 
-fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
+fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, name: &str, color: Color) {
     parent
         .spawn(Node {
             flex_direction: FlexDirection::Column,
@@ -74,7 +74,7 @@ fn spawn_player_hud(parent: &mut ChildBuilder, player_id: u8, color: Color) {
         })
         .with_children(|col| {
             col.spawn((
-                Text::new(format!("Player {}", player_id)),
+                Text::new(name.to_string()),
                 TextFont {
                     font_size: 24.0,
                     ..default()
