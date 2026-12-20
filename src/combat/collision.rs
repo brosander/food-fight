@@ -2,9 +2,8 @@ use bevy::prelude::*;
 
 use crate::audio::SoundEvent;
 use crate::food::components::*;
-use crate::food::launcher::{ChargingShot, EquippedLauncher};
 use crate::input::ControllerInput;
-use crate::npc::components::{Enraged, NpcAuthority, NpcState};
+use crate::npc::components::{Enraged, NpcAuthority, NpcRole, NpcState};
 use crate::player::components::{Eliminated, Health, Player};
 
 use crate::sprites::{effects_atlas_index, AnimationState, FrameRange, SpriteAssets};
@@ -169,15 +168,7 @@ pub fn food_player_collision_system(
 
             // Eliminate the player if health just hit zero
             if health.0 == 0.0 {
-                commands
-                    .entity(player_entity)
-                    .insert(Eliminated)
-                    .insert(Inventory { held_food: None })
-                    .remove::<EquippedLauncher>()
-                    .remove::<ChargingShot>()
-                    .remove::<EquippedMeleeWeapon>()
-                    .remove::<ParryWindow>()
-                    .remove::<Blocking>();
+                super::send_to_detention(&mut commands, player_entity);
                 // detention_system will snap them to their corner next tick
 
                 // Credit the attacker with a detention slip in both scopes
@@ -194,7 +185,7 @@ pub fn food_player_collision_system(
 }
 
 /// AABB collision between InFlight food and any NPC authority figure.
-/// On hit: NPC becomes Enraged (chase speed → 240 px/s) and immediately
+/// On hit: the principal or lunch lady becomes Enraged and immediately
 /// targets the student who threw the food. Projectile is despawned.
 pub fn food_npc_collision_system(
     mut commands: Commands,
@@ -209,17 +200,19 @@ pub fn food_npc_collision_system(
         let proj_pos = proj_tf.translation.truncate();
         let proj_half = Vec2::new(6.0, 6.0);
 
-        for (npc_entity, npc_tf, _npc, mut state) in &mut npcs {
+        for (npc_entity, npc_tf, npc, mut state) in &mut npcs {
             let teacher_pos = npc_tf.translation.truncate();
             if !aabb_overlap(proj_pos, proj_half, teacher_pos, NPC_HALF) {
                 continue;
             }
 
             // Mark enraged and redirect chase toward the thrower
-            commands.entity(npc_entity).insert(Enraged);
-            *state = NpcState::Chasing {
-                target: flight.thrown_by,
-            };
+            if npc.role != NpcRole::Teacher {
+                commands.entity(npc_entity).insert(Enraged);
+                *state = NpcState::Chasing {
+                    target: flight.thrown_by,
+                };
+            }
             sound.send(SoundEvent::FoodHit);
 
             // Spawn hit flash on the NPC

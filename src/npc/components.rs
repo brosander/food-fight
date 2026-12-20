@@ -64,7 +64,7 @@ pub struct Caught {
     pub notice: Entity,
 }
 
-/// Applied to any NPC authority figure when struck by a food projectile.
+/// Applied to the principal or lunch lady when struck by food or melee.
 /// While present, the NPC chases at 240 px/s (1.2× player speed).
 #[derive(Component)]
 pub struct Enraged;

@@ -29,6 +29,9 @@ pub fn chase_system(
     players: Query<&Transform, (With<Player>, Without<NpcAuthority>, Without<Eliminated>)>,
 ) {
     for (npc, state, mut npc_tf, mut facing, enraged) in &mut npcs {
+        if npc.role == NpcRole::Teacher {
+            continue;
+        }
         let NpcState::Chasing { target } = state else {
             continue;
         };
@@ -72,6 +75,9 @@ pub fn catch_system(
 ) {
     let mut caught_this_step = Vec::new();
     for (npc_entity, npc, state, npc_tf) in &npcs {
+        if npc.role == NpcRole::Teacher {
+            continue;
+        }
         let NpcState::Chasing { target } = state else {
             continue;
         };
@@ -91,10 +97,9 @@ pub fn catch_system(
 
         if dist < npc.catch_radius {
             let stun_duration = match npc.role {
-                NpcRole::Teacher => 3.0,
+                NpcRole::Teacher | NpcRole::Janitor => 0.0,
                 NpcRole::Principal => 5.0,
                 NpcRole::LunchLady => 2.0,
-                NpcRole::Janitor => 0.0,
             };
 
             if stun_duration > 0.0 {
@@ -118,7 +123,7 @@ pub fn catch_system(
                         notice,
                     });
                 sound.send(SoundEvent::PlayerCaught);
-                // Cool down: enrage ends once the teacher catches their target
+                // Cool down: enrage ends once the NPC catches their target
                 commands.entity(npc_entity).remove::<Enraged>();
             }
         }
@@ -228,7 +233,7 @@ mod tests {
         for _ in 0..2 {
             world.spawn((
                 NpcAuthority {
-                    role: NpcRole::Teacher,
+                    role: NpcRole::Principal,
                     detection_radius: 100.0,
                     detection_angle: 1.0,
                     move_speed: 70.0,
@@ -257,8 +262,11 @@ mod tests {
             .held_food
             .is_none());
 
-        for _ in 0..12 {
+        for _ in 0..22 {
             app.update();
+            if app.world().get::<Caught>(player).is_none() {
+                break;
+            }
         }
         assert!(app.world().get::<Caught>(player).is_none());
         assert!(app.world().get_entity(notice).is_err());

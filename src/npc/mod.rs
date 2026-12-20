@@ -1,6 +1,7 @@
 pub mod chase;
 pub mod components;
 pub mod detection;
+mod detention;
 pub mod patrol;
 
 use std::f32::consts::PI;
@@ -35,14 +36,28 @@ impl Plugin for NpcPlugin {
                 chase::expire_recovery,
             )
                 .run_if(in_state(GameState::Playing)),
-        );
+        )
+        .add_systems(
+            FixedUpdate,
+            detention::teacher_chase
+                .after(chase::catch_system)
+                .after(chase::caught_penalty_system)
+                .after(patrol::wander_system)
+                .after(crate::player::movement::movement_system)
+                .after(crate::combat::collision::food_player_collision_system)
+                .after(crate::food::melee::baguette_swing_system)
+                .after(crate::map::collision::wall_collision_system)
+                .run_if(in_state(GameState::Playing)),
+        )
+        .add_systems(OnEnter(GameState::RoundOver), detention::clear_notice);
     }
 }
 
 fn spawn_npcs(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
-    // Teacher: wanders near starting area, chases students who throw food
+    // Teacher: wanders near the starting area between detention chases
     let teacher_start = cafeteria_point(-200.0, 0.0);
     let teacher_idle = atlas_index(0, 6, 7); // patrol_idle
+    detention::spawn_notice(&mut commands);
     commands.spawn((
         Sprite {
             image: sprite_assets.teacher_image.clone(),
@@ -67,6 +82,7 @@ fn spawn_npcs(mut commands: Commands, sprite_assets: Res<SpriteAssets>) {
             radius: 80.0,
         },
         WanderTarget(teacher_start),
+        detention::TeacherChase::default(),
         PatrolPath {
             waypoints: vec![teacher_start],
         },

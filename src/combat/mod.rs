@@ -26,3 +26,20 @@ pub struct HitFeedback<'w> {
     pub(crate) scores: ResMut<'w, crate::score::CumulativeScores>,
     pub(crate) sprite_assets: Res<'w, crate::sprites::SpriteAssets>,
 }
+
+pub fn send_to_detention(commands: &mut Commands, player: Entity) {
+    use crate::food::components::{Blocking, EquippedMeleeWeapon, Inventory, ParryWindow};
+    use crate::food::launcher::{ChargingShot, EquippedLauncher};
+    use crate::player::components::Eliminated;
+
+    commands
+        .entity(player)
+        .insert((Eliminated, Inventory { held_food: None }))
+        .remove::<(
+            EquippedLauncher,
+            ChargingShot,
+            EquippedMeleeWeapon,
+            ParryWindow,
+            Blocking,
+        )>();
+}

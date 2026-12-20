@@ -14,11 +14,11 @@ Built with Rust and Bevy 0.15. Native on macOS and Steam Deck. The painted cafet
 - **6 launchers** scattered around the map for big plays: slingshot, catapult, soda cannon, and more
 - **3 projectile trajectories** — straight, arcing (with gravity), and bouncing (wall reflections)
 - **NPC authority figures** patrol the cafeteria and chase anyone they catch in the act:
-  - **Teacher** — immediately hunts down whoever picks up a launcher, no questions asked
+  - **Teacher chase experiment** — a whistle singles out the standing player who has taken the most damage. After a brief warning, the teacher gives chase. Get a solid table between you or outlast the chase; getting tagged sends you to detention for the round and awards no player a slip.
   - **Principal** — wide detection cone, long stun if caught
   - **Lunch Lady** — stationary at the counter but watching
 - **Elimination & lunch detention** — when a player's health hits zero they are banished to a corner table for the rest of the round. Each corner has a dedicated detention seat (one per player). Eliminated players can't move, throw, or interact — they just sit there watching.
-- **Shake it off** — if an adult catches you, you drop your gear. Hold A / Cross to get moving sooner. You can also wait it out. A short escape window follows, regardless of how you recover. This does not undo elimination.
+- **Shake it off** — if the principal or lunch lady catches you, you drop your gear. Hold A / Cross to get moving sooner. You can also wait it out. A short escape window follows, regardless of how you recover. This does not undo elimination.
 - Last player standing wins the round
 - **Multi-round sessions** — after each round the scoreboard shows cumulative damage dealt and **Detention Slips** (how many rivals you personally sent to lunch detention). Press **START** to play another round with the same players and carry the scores forward, or **B (East)** to return to the main menu and reset everything
 

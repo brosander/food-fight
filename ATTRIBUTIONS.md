@@ -20,3 +20,5 @@ License: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0
 | `sounds/food_hit.ogg` | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | `impactSoft_heavy_000.ogg` |
 | `sounds/player_caught.ogg` | [Interface Sounds](https://kenney.nl/assets/interface-sounds) | `error_008.ogg` |
 | `sounds/round_over.ogg` | [Interface Sounds](https://kenney.nl/assets/interface-sounds) | `confirmation_004.ogg` |
+
+The teacher whistle was synthesized from a modulated sine tone for this game.

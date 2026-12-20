@@ -5,7 +5,7 @@ use crate::food::components::InFlight;
 use crate::food::launcher::EquippedLauncher;
 use crate::player::components::{Eliminated, Player};
 
-/// All authority NPCs immediately chase any player holding a launcher, bypassing cone/distance checks.
+/// The principal immediately chases launcher holders, bypassing cone/distance checks.
 pub fn launcher_alert_system(
     mut npcs: Query<(&NpcAuthority, &mut NpcState, &Transform)>,
     players: Query<
@@ -14,8 +14,7 @@ pub fn launcher_alert_system(
     >,
 ) {
     for (npc, mut state, npc_tf) in &mut npcs {
-        // Lunch Lady is stationary — launcher alerts don't reach her
-        if npc.role == NpcRole::LunchLady {
+        if matches!(npc.role, NpcRole::LunchLady | NpcRole::Teacher) {
             continue;
         }
         let target = players
@@ -76,6 +75,9 @@ pub fn detection_system(
     players: Query<(Entity, &Transform), (With<Player>, With<Suspicious>, Without<Eliminated>)>,
 ) {
     for (npc, mut state, npc_tf, facing, path, enraged) in &mut npcs {
+        if npc.role == NpcRole::Teacher {
+            continue;
+        }
         match state.as_mut() {
             NpcState::Patrolling { .. } => {
                 // Look for suspicious players in detection cone
@@ -114,7 +116,7 @@ pub fn detection_system(
                 }
             }
             NpcState::Chasing { target } => {
-                // Enraged teachers ignore detection rules — they know who hit them
+                // Enraged NPCs know who hit them.
                 if enraged.is_some() {
                     continue;
                 }
